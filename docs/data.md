@@ -183,8 +183,11 @@ Load times are with the dedup cache warm (first load ~50 s). Peak memory for a f
   are dropped (rows identical on the remaining 80 features land in both train and test).
   We keep the row split identical to `random` (the design rule), so this setup is mildly
   optimistic. The count is logged per run in `meta.post_drop_cross_split_duplicates`.
-  **Open question for both of us:** should `shortcut_removal` re-dedup after dropping columns
-  (a cleaner test set, but no longer the same rows as `random`)?
+  **Decision (2026-11-29): keep the same rows as `random`, no re-dedup.** The colliding test rows
+  are exact copies of training rows, so they can only *inflate* the `shortcut_removal` score.
+  The measured `random − shortcut_removal` gap is therefore a **lower bound** on reliance on the
+  dropped features: if a gap shows up, it's real. Re-deduping would change the test rows and break
+  the "only the features differ" comparison. Report the collision count alongside the gap.
 - 0 rows with identical features but different labels.
 
 #### Shortcut candidates, checked against the real columns
@@ -210,10 +213,10 @@ Consequences for this repo:
   the download script, which fetches from the original host and verifies the sha256.
 - **Kaggle:** we don't upload a copy. Notebooks download the corrected zip themselves
   (`scripts/build_cicids2017.py --download`), which is the same as downloading it locally.
-- ⚠️ **Decision needed (Devaansh):** Ionate Technologies is a company. UNSW-NB15 is free for
-  *academic research*; commercial use needs the authors' agreement. If this study is published
-  as research it is probably fine, but confirm before phase 5. Email the dataset author (on the
-  UNSW page) if in doubt. CIC-IDS2017 states no commercial restriction, only "for researchers".
+- **UNSW-NB15 use: decided (2026-11-29).** Ionate Technologies runs this study as **academic
+  research, released open source**, which is the use UNSW-NB15's terms grant. No commercial use
+  of the dataset is planned; if that ever changes, get the authors' agreement first.
+  CIC-IDS2017 states no commercial restriction, only "for researchers".
 
 Sizes (corrected CIC-IDS2017): zip 328 MB → 5 CSVs 1.15 GB → canonical parquet 315 MB
 (+ 268 MB dedup cache, built on first load). 2,099,976 flows × 91 raw columns → 84 features. Peak RAM for one run's
