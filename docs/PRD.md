@@ -61,7 +61,7 @@ Attribution (phase 4) then shows *which* features the models leaned on.
 | Dataset | Role | Status |
 |---|---|---|
 | Synthetic (CIC-shaped, planted shortcut) | Unblocks development; ground truth for attribution | ✅ [`data/synthetic.py`](../src/ids_shortcuts/data/synthetic.py), documented in [`docs/data.md`](data.md#synthetic-dataset-planted-ground-truth) |
-| CIC-IDS2017 (5 weekdays, ~80 CICFlowMeter features, benign + ~14 attacks) | Main study | ⏳ stub: [`data/cicids2017.py`](../src/ids_shortcuts/data/cicids2017.py) |
+| CIC-IDS2017, corrected re-release (Liu et al., CNS 2022): 5 weekdays, 2.1M flows, 84 features, 8 families | Main study | ✅ [`data/cicids2017.py`](../src/ids_shortcuts/data/cicids2017.py), `scripts/build_cicids2017.py` |
 | UNSW-NB15 | Cross-dataset (stretch) | ⏳ stub: [`data/unswnb15.py`](../src/ids_shortcuts/data/unswnb15.py) |
 
 ### 4.2 Setups (splits)
@@ -136,8 +136,8 @@ Harness (done in the scaffold):
 - [x] CI: lint, format, tests; separate job with xgb + torch extras (`.github/workflows/ci.yml`)
 
 Real data (Devaansh):
-- [ ] CIC-IDS2017 download + cleaning → canonical parquet + manifest. [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7) · `data/cicids2017.py`
-- [ ] Decide: original release vs corrected re-release (record in `docs/data.md`). [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7)
+- [x] CIC-IDS2017 download + cleaning → canonical parquet + manifest. [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7) · `data/cicids2017.py`
+- [x] Decide: original release vs corrected re-release → **corrected (CNS2022)**, see `docs/data.md`. [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7)
 - [ ] Real splits + dedup on CIC-IDS2017; dummy baselines on all cicids2017 configs. [#8](https://github.com/Ionate-Technologies/ids-shortcuts/issues/8)
 - [ ] Dataset licence, citation and size confirmed. [#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9) · `docs/data.md`
 - [ ] Literature pass on known CIC-IDS2017 / UNSW-NB15 flaws (both). [#13](https://github.com/Ionate-Technologies/ids-shortcuts/issues/13) · `docs/related_work.md`
@@ -184,7 +184,7 @@ Real data (Devaansh):
 ## 7. Risks and open decisions
 | Item | Owner | Status |
 |---|---|---|
-| Original vs corrected CIC-IDS2017 release | Devaansh | **Open**: [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7) |
+| Original vs corrected CIC-IDS2017 release | Devaansh | **Decided**: corrected (CNS2022); original as a later comparison row ([#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7)) |
 | Dataset licence permits a private Kaggle Dataset copy | Devaansh | **Open**: [#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9) |
 | Full CIC-IDS2017 (~2.8M flows) may be slow for SHAP / FT-Transformer | Both | Subsample for attribution; document it |
 | Multiclass `temporal` compares different class sets than `random` | Both | Report binary as the headline for temporal; log exclusions |
