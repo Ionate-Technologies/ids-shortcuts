@@ -17,7 +17,8 @@ from ids_shortcuts.data.schema import DAY_COL, LABEL_COL
 
 
 def _key_columns(df: pd.DataFrame) -> list[str]:
-    # The day is bookkeeping, not part of the flow: identical flows on two days are still duplicates.
+    # The day is bookkeeping, not part of the flow: identical flows on two days
+    # are still duplicates.
     return [c for c in df.columns if c != DAY_COL]
 
 

@@ -96,7 +96,10 @@ def normalize_label(label: str) -> str:
 
 
 def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
-    """Strip whitespace from column names. TODO(devaansh): handle the duplicate Fwd Header Length."""
+    """Strip whitespace from column names.
+
+    TODO(devaansh): handle the duplicated Fwd Header Length column.
+    """
     return df.rename(columns=lambda c: c.strip())
 
 
@@ -127,9 +130,7 @@ def write_manifest(parquet_path: Path, df: pd.DataFrame, extra: dict | None = No
         "file": parquet_path.name,
         "sha256": sha256_file(parquet_path),
         "n_rows": int(len(df)),
-        "rows_per_day": df[DAY_COL].value_counts().sort_index().to_dict()
-        if DAY_COL in df
-        else {},
+        "rows_per_day": df[DAY_COL].value_counts().sort_index().to_dict() if DAY_COL in df else {},
         "rows_per_label": df["Label"].value_counts().to_dict() if "Label" in df else {},
         **(extra or {}),
     }
