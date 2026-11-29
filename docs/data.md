@@ -195,13 +195,39 @@ before adding them: `min_seg_size_forward` (TCP header length), `Protocol`, `ICM
 `Total TCP Flow Time`. See [related_work.md](related_work.md).
 
 ### Licence / citation
-TODO(devaansh): confirm the terms of use and the required citation from the official source ([#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9)).
-Record here whether a private derived Kaggle Dataset is allowed.
+
+Checked 2026-11-29 against the official pages ([#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9)).
+This is our reading of the terms, not legal advice.
+
+| Dataset | Terms as published | What we must do | What we must not do |
+|---|---|---|---|
+| CIC-IDS2017, original ([UNB page](https://www.unb.ca/cic/datasets/ids-2017.html)) | "publicly available for researchers"; users "should cite" Sharafaldin et al. (ICISSP 2018). No explicit licence or redistribution clause. | Cite [S18] | Re-host or redistribute the files (no licence grants it) |
+| CIC-IDS2017, corrected ([DistriNet CNS2022 page](https://intrusion-detection.distrinet-research.be/CNS2022/)) | Public download; asks users to cite their papers. No explicit licence. | Cite Liu et al. 2022 [L22] and Engelen et al. 2021 [E21], **and** [S18] (it's derived from the UNB captures) | Re-host the files |
+| UNSW-NB15 ([UNSW page](https://research.unsw.edu.au/projects/unsw-nb15-dataset)) | "Free use … for academic research purposes is hereby granted in perpetuity. Use for commercial purposes should be agreed by the authors." Cite the listed papers. | Cite the papers listed on the page | Use it commercially without the authors' agreement |
+
+Consequences for this repo:
+- **No dataset files in git, ever** (already enforced). The public repo will ship code plus
+  the download script, which fetches from the original host and verifies the sha256.
+- **Kaggle:** we don't upload a copy. Notebooks download the corrected zip themselves
+  (`scripts/build_cicids2017.py --download`), which is the same as downloading it locally.
+- ⚠️ **Decision needed (Devaansh):** Ionate Technologies is a company. UNSW-NB15 is free for
+  *academic research*; commercial use needs the authors' agreement. If this study is published
+  as research it is probably fine, but confirm before phase 5. Email the dataset author (on the
+  UNSW page) if in doubt. CIC-IDS2017 states no commercial restriction, only "for researchers".
+
+Sizes (corrected CIC-IDS2017): zip 328 MB → 5 CSVs 1.15 GB → canonical parquet 315 MB
+(+ 268 MB dedup cache, built on first load). 2,099,976 flows × 91 raw columns → 84 features. Peak RAM for one run's
+data loading + preprocessing is ~2.3 GB. Fits a laptop and a Kaggle notebook (disk and RAM).
+
+Required citations for the write-up: [S18], [E21], [L22] (and the UNSW-NB15 papers if phase 5 ships);
+see [related_work.md](related_work.md).
 
 ---
 
 ## UNSW-NB15
-Status: stub (phase 5). TODO(devaansh): source URL, licence, size.
+Status: stub (phase 5). Source: <https://research.unsw.edu.au/projects/unsw-nb15-dataset>.
+Licence: free for academic research, commercial use by agreement (see the table above).
+TODO(devaansh): download link and size, once phase 5 starts.
 Features come from Argus/Bro-IDS, not CICFlowMeter, so the column sets differ.
 
 ### Cross-dataset feature mapping
