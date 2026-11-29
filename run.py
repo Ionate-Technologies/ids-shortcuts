@@ -19,16 +19,17 @@ app = typer.Typer(add_completion=False)
 
 @app.command()
 def main(
-    config: list[str] = typer.Option(..., "--config", "-c", help="YAML path(s); globs allowed"),
+    config: list[str] = typer.Option(None, "--config", "-c", help="YAML path(s); globs allowed"),
+    extra: list[str] = typer.Argument(None, help="More YAML paths (e.g. a shell-expanded glob)"),
     device: str = typer.Option("auto", help="auto | cpu | cuda"),
     output_dir: Path | None = typer.Option(None, help="Override cfg.output_dir"),
     no_save_model: bool = typer.Option(False, help="Skip writing model/ artefacts"),
 ) -> None:
     paths: list[str] = []
-    for c in config:
+    for c in [*(config or []), *(extra or [])]:
         paths.extend(sorted(glob.glob(c)) if any(ch in c for ch in "*?[") else [c])
     if not paths:
-        raise typer.BadParameter(f"no configs matched {config}")
+        raise typer.BadParameter("pass at least one config: run.py -c <yaml> [more.yaml ...]")
     for p in paths:
         cfg = load_config(p)
         row = run_experiment(
