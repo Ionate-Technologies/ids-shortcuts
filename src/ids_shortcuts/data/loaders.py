@@ -13,6 +13,7 @@ Scaling happens later, in ``preprocess.py``, and is fitted on train only.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal
@@ -84,6 +85,47 @@ def load_raw(dataset: str, synthetic_n: int = SYNTHETIC_N) -> pd.DataFrame:
     raise ValueError(f"unknown dataset {dataset!r}")
 
 
+def identifier_free_deduped(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str], dict]:
+    """Steps 1-2 of load_split: drop identifier columns, then exact duplicates."""
+    dropped_ids = [c for c in IDENTIFIER_COLS if c in df.columns]
+    df = df.drop(columns=dropped_ids).reset_index(drop=True)
+    df, dedup_counts = drop_duplicates(df)
+    return df.reset_index(drop=True), dropped_ids, dedup_counts
+
+
+# Real datasets whose identifier-free, deduped frame is cached next to the canonical
+# parquet (dedup of ~2M rows takes ~30 s). The cache is keyed on the canonical
+# parquet's sha256 from manifest.json, so rebuilding the dataset invalidates it.
+CACHED_DATASETS = {"cicids2017": cicids2017}
+
+
+def _identifier_free_deduped_cached(dataset: str) -> tuple[pd.DataFrame, list[str], dict]:
+    mod = CACHED_DATASETS[dataset]
+    src = mod.canonical_path()
+    manifest = src.with_name("manifest.json")
+    source_sha = json.loads(manifest.read_text())["sha256"] if manifest.exists() else None
+    cache = src.with_name("canonical.dedup.parquet")
+    info_path = src.with_name("canonical.dedup.json")
+    if source_sha and cache.exists() and info_path.exists():
+        info = json.loads(info_path.read_text())
+        if info.get("source_sha256") == source_sha:
+            return pd.read_parquet(cache), info["dropped_identifier_columns"], info["dedup"]
+    df, dropped_ids, counts = identifier_free_deduped(mod.load_canonical())
+    if source_sha:
+        df.to_parquet(cache, index=False)
+        info_path.write_text(
+            json.dumps(
+                {
+                    "source_sha256": source_sha,
+                    "dropped_identifier_columns": dropped_ids,
+                    "dedup": counts,
+                },
+                indent=2,
+            )
+        )
+    return df, dropped_ids, counts
+
+
 def default_label_mode(setup: str) -> LabelMode:
     # Under `temporal`, several attack classes exist only in test, so binary is the honest default.
     return "binary" if setup == "temporal" else "multiclass"
@@ -108,15 +150,12 @@ def load_split(
 ) -> SplitBundle:
     """Build a leakage-safe SplitBundle. Pass ``raw`` to skip loading (useful in tests)."""
     label_mode = label_mode or default_label_mode(setup)
-    df = load_raw(dataset, synthetic_n) if raw is None else raw
-
-    # 1. identifiers out
-    dropped_ids = [c for c in IDENTIFIER_COLS if c in df.columns]
-    df = df.drop(columns=dropped_ids).reset_index(drop=True)
-
-    # 2. dedup before splitting
-    df, dedup_counts = drop_duplicates(df)
-    df = df.reset_index(drop=True)
+    if raw is None and dataset in CACHED_DATASETS:
+        # Steps 1-2 are deterministic per dataset build, so they're cached on disk.
+        df, dropped_ids, dedup_counts = _identifier_free_deduped_cached(dataset)
+    else:
+        df = load_raw(dataset, synthetic_n) if raw is None else raw
+        df, dropped_ids, dedup_counts = identifier_free_deduped(df)
 
     # 3. split
     plan = build_split(setup, df, seed, drop_features)

@@ -1,36 +1,34 @@
 """CIC-IDS2017: download, clean and normalise into the canonical schema.
 
-STATUS: STUB. Owner: Devaansh. TODO(devaansh), tracked in the "CIC-IDS2017
-download + cleaning" issue. See docs/data.md for the manual download step.
+Owner: Devaansh. Decision (issue #7): we use the **corrected re-release** by
+Liu, Engelen, Lynar, Essam and Joosen (IEEE CNS 2022) as ``cicids2017``. The
+original UNB release (Sharafaldin et al., ICISSP 2018) has documented
+flow-construction and labelling errors (Engelen et al., 2021; Liu et al., 2022;
+Lanvin et al., 2022). The original-release loader is kept, untested on real
+files, for a later comparison row. Full reasoning: docs/data.md#decision-which-release.
 
-Input: the 8 per-day CSVs, placed by hand under ``$IDS_DATA_DIR/cicids2017/raw/``.
-Two variants exist:
+Build:  ``uv run python scripts/build_cicids2017.py --download``
+Input:  ``$IDS_DATA_DIR/cicids2017/raw/{monday..friday}.csv``
+Output: ``$IDS_DATA_DIR/cicids2017/canonical.parquet`` + ``manifest.json``
 
-* ``MachineLearningCVE``: ~78 features + Label. **No** Flow ID / IPs / Timestamp.
-* ``TrafficLabelling``: the same plus Flow ID, Source/Destination IP, Source Port
-  and Timestamp. Prefer this one: the identifier-drop logic and the Source Port
-  shortcut candidate only make sense when those columns exist.
+Cleaning steps, each verified against the real files (see docs/data.md):
 
-Output: ``$IDS_DATA_DIR/cicids2017/canonical.parquet`` (canonical schema, see
-data/schema.py) plus ``manifest.json`` with per-file and per-class row counts
-and the parquet's sha256.
-
-Known quirks. **Verify each one against the actual files; don't assume:**
-
-1. Column names have leading spaces (e.g. " Destination Port"). Strip them.
-2. ``Fwd Header Length`` appears twice (the second is often loaded as
-   "Fwd Header Length.1"). Check that they're identical, then keep one.
-3. ``Flow Bytes/s`` and ``Flow Packets/s`` contain inf and NaN
-   (zero-duration flows). Keep them as inf/NaN here: ``preprocess.py`` imputes
-   with *train* statistics. Don't impute with global stats in this module.
-4. The web-attack labels contain a mangled dash character
-   ("Web Attack � Brute Force" or similar, depending on encoding).
-   Normalise to "Web Attack - Brute Force" etc. (``normalize_label``).
-5. There are documented labelling and flow-extraction errors in the original
-   release (e.g. Engelen et al., 2021, "Troubleshooting an intrusion detection
-   dataset: the CICIDS2017 case study"). A corrected re-release exists.
-   TODO(devaansh): DECISION NEEDED: original vs corrected re-release. Record
-   the choice and its reasoning in docs/data.md before building splits.
+1. Strip whitespace from column names. The original release has leading spaces;
+   the corrected one doesn't.
+2. Rename to the canonical (original CIC-IDS2017) feature names, e.g.
+   ``FWD Init Win Bytes`` -> ``Init_Win_bytes_forward``, so the synthetic data and
+   both releases share one schema.
+3. Drop the duplicated ``Fwd Header Length.1`` (original release only), but only
+   after checking it equals ``Fwd Header Length``.
+4. Drop leaky bookkeeping columns: ``id`` (row index, ordered by capture time)
+   and ``Attempted Category`` (labelling metadata).
+5. Labels: normalise the original release's mangled web-attack dash; relabel
+   ``"<X> - Attempted"`` flows as BENIGN (the corrected release's authors'
+   recommendation); map to attack families (``schema.CICIDS2017_LABEL_FAMILY``).
+   The fine-grained label is kept in ``label_raw``.
+6. Keep inf/NaN in ``Flow Bytes/s`` / ``Flow Packets/s`` as they are:
+   ``preprocess.py`` imputes with *train* statistics. Floats go to float32.
+7. Add ``day`` from the file name.
 """
 
 from __future__ import annotations
@@ -41,12 +39,34 @@ import os
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
-from ids_shortcuts.data.schema import DAY_COL, DAYS
+from ids_shortcuts.data.schema import (
+    BENIGN_LABEL,
+    CICIDS2017_LABEL_FAMILY,
+    DAY_COL,
+    DAYS,
+    LABEL_COL,
+    LABEL_RAW_COL,
+)
 
-# TODO(devaansh): verify these exact names (casing and spelling are inconsistent in the release).
+# Corrected release (CNS2022). Verified 2026-11-29: 328 MB zip, 5 CSVs, 2,099,976 rows.
+CORRECTED_URL = (
+    "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip"
+)
+CORRECTED_ZIP_SHA256 = "97fdb91d339e2d8cf5627f981b831e5e7e400b981c58181c451a38fd03c48883"
 EXPECTED_FILES: tuple[str, ...] = (
+    "monday.csv",
+    "tuesday.csv",
+    "wednesday.csv",
+    "thursday.csv",
+    "friday.csv",
+)
+
+# Original UNB release (TrafficLabelling / MachineLearningCVE). Not used yet; the
+# UNB server was offline on 2026-11-29. TODO(devaansh): verify names once downloaded.
+ORIGINAL_FILES: tuple[str, ...] = (
     "Monday-WorkingHours.pcap_ISCX.csv",
     "Tuesday-WorkingHours.pcap_ISCX.csv",
     "Wednesday-workingHours.pcap_ISCX.csv",
@@ -56,6 +76,40 @@ EXPECTED_FILES: tuple[str, ...] = (
     "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
     "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
 )
+
+# Corrected-release column -> canonical (original CIC-IDS2017) name.
+# Columns not listed keep their name (most are identical in both releases).
+# Extra corrected-release features (Fwd/Bwd RST Flags, ICMP Code/Type,
+# Total TCP Flow Time) are kept as features.
+RENAME: dict[str, str] = {
+    "Src IP": "Source IP",
+    "Src Port": "Source Port",
+    "Dst IP": "Destination IP",
+    "Dst Port": "Destination Port",
+    "Total Fwd Packet": "Total Fwd Packets",
+    "Total Bwd packets": "Total Backward Packets",
+    "Total Length of Fwd Packet": "Total Length of Fwd Packets",
+    "Total Length of Bwd Packet": "Total Length of Bwd Packets",
+    "Packet Length Min": "Min Packet Length",
+    "Packet Length Max": "Max Packet Length",
+    "CWR Flag Count": "CWE Flag Count",  # the original release's (mis)spelling
+    "Fwd Segment Size Avg": "Avg Fwd Segment Size",
+    "Bwd Segment Size Avg": "Avg Bwd Segment Size",
+    "Fwd Bytes/Bulk Avg": "Fwd Avg Bytes/Bulk",
+    "Fwd Packet/Bulk Avg": "Fwd Avg Packets/Bulk",
+    "Fwd Bulk Rate Avg": "Fwd Avg Bulk Rate",
+    "Bwd Bytes/Bulk Avg": "Bwd Avg Bytes/Bulk",
+    "Bwd Packet/Bulk Avg": "Bwd Avg Packets/Bulk",
+    "Bwd Bulk Rate Avg": "Bwd Avg Bulk Rate",
+    "FWD Init Win Bytes": "Init_Win_bytes_forward",
+    "Bwd Init Win Bytes": "Init_Win_bytes_backward",
+    "Fwd Act Data Pkts": "act_data_pkt_fwd",
+    "Fwd Seg Size Min": "min_seg_size_forward",
+}
+
+LEAKY_COLUMNS: tuple[str, ...] = ("id", "Attempted Category")
+ATTEMPTED_SUFFIX = re.compile(r"\s*-\s*Attempted$")
+INT_COLUMNS: tuple[str, ...] = ("Source Port", "Destination Port", "Protocol")
 
 _DAY_PREFIX = {
     "monday": "Mon",
@@ -79,8 +133,9 @@ def canonical_path() -> Path:
 
 
 def day_from_filename(name: str) -> str:
-    """'Wednesday-workingHours.pcap_ISCX.csv' -> 'Wed'."""
-    first = Path(name).name.split("-")[0].lower()
+    """'Wednesday-workingHours.pcap_ISCX.csv' or 'wednesday.csv' -> 'Wed'."""
+    m = re.match(r"[A-Za-z]+", Path(name).name)
+    first = m.group(0).lower() if m else ""
     if first not in _DAY_PREFIX:
         raise ValueError(f"cannot derive capture day from filename {name!r}")
     day = _DAY_PREFIX[first]
@@ -89,49 +144,102 @@ def day_from_filename(name: str) -> str:
 
 
 def normalize_label(label: str) -> str:
-    """Normalise raw label strings (whitespace and the mangled web-attack dash)."""
-    label = label.strip()
-    # TODO(devaansh): confirm which byte sequences actually occur in the files.
-    return re.sub(r"^Web Attack\s*\S+\s*", "Web Attack - ", label)
+    """Whitespace and the original release's mangled web-attack dash.
+
+    Original release: 'Web Attack \\ufffd Brute Force' (or similar bytes) becomes
+    'Web Attack - Brute Force'. Corrected-release labels pass through unchanged.
+    """
+    label = re.sub(r"\s+", " ", str(label).strip())
+    return re.sub(r"^Web Attack\s*[^\w\s]+\s*", "Web Attack - ", label)
 
 
 def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
-    """Strip whitespace from column names.
-
-    TODO(devaansh): handle the duplicated Fwd Header Length column.
-    """
-    return df.rename(columns=lambda c: c.strip())
+    """Strip names, drop the duplicated Fwd Header Length (if identical), rename to canonical."""
+    df = df.rename(columns=lambda c: str(c).strip())
+    dup = "Fwd Header Length.1"
+    if dup in df.columns:
+        if not df[dup].equals(df["Fwd Header Length"]):
+            raise ValueError("'Fwd Header Length.1' differs from 'Fwd Header Length'; inspect it")
+        df = df.drop(columns=[dup])
+    return df.rename(columns=RENAME)
 
 
 def read_raw_file(path: Path) -> pd.DataFrame:
-    """Read one per-day CSV and add the ``day`` column. TODO(devaansh): dtypes, encoding."""
-    raise NotImplementedError("TODO(devaansh): read_raw_file; see module docstring")
+    """Read one per-day CSV and add the ``day`` column."""
+    df = pd.read_csv(path, engine="pyarrow", encoding_errors="replace")
+    df[DAY_COL] = day_from_filename(Path(path).name)
+    return df
 
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:
-    """Apply the quirk fixes above and return the canonical schema. TODO(devaansh)."""
-    raise NotImplementedError("TODO(devaansh): clean; see module docstring")
+    """Raw (one or more days concatenated) -> canonical schema."""
+    df = normalize_columns(df)
+    df = df.drop(columns=[c for c in LEAKY_COLUMNS if c in df.columns])
+
+    raw = df[LABEL_COL].map(normalize_label)
+    attempted = raw.str.contains(ATTEMPTED_SUFFIX)
+    base = raw.str.replace(ATTEMPTED_SUFFIX, "", regex=True)
+    unknown = sorted(set(base.unique()) - set(CICIDS2017_LABEL_FAMILY))
+    if unknown:
+        raise ValueError(f"unmapped CIC-IDS2017 labels: {unknown}; add them to schema.py")
+    family = base.map(CICIDS2017_LABEL_FAMILY).where(~attempted, BENIGN_LABEL)
+    df[LABEL_RAW_COL] = raw.astype("category")
+    df[LABEL_COL] = family.astype(str)
+
+    for c in df.columns:
+        if c in INT_COLUMNS:
+            df[c] = df[c].astype(np.int32)
+        elif pd.api.types.is_float_dtype(df[c]):
+            df[c] = df[c].astype(np.float32)
+        elif pd.api.types.is_integer_dtype(df[c]):
+            df[c] = df[c].astype(np.int64)
+    return df.reset_index(drop=True)
 
 
-def build_canonical() -> Path:
-    """raw CSVs -> canonical.parquet + manifest.json. TODO(devaansh)."""
-    missing = [f for f in EXPECTED_FILES if not (raw_dir() / f).exists()]
+def build_canonical(raw: Path | None = None, out: Path | None = None) -> Path:
+    """raw CSVs -> canonical.parquet + manifest.json."""
+    raw = Path(raw or raw_dir())
+    out = Path(out or canonical_path())
+    missing = [f for f in EXPECTED_FILES if not (raw / f).exists()]
     if missing:
         raise FileNotFoundError(
-            f"Missing raw CIC-IDS2017 files in {raw_dir()}: {missing}. "
-            "See docs/data.md#cic-ids2017-manual-download."
+            f"Missing raw CIC-IDS2017 files in {raw}: {missing}. "
+            "Run scripts/build_cicids2017.py --download, or see docs/data.md."
         )
-    raise NotImplementedError("TODO(devaansh): build_canonical")
+    frames, per_file = [], {}
+    for f in EXPECTED_FILES:
+        part = read_raw_file(raw / f)
+        per_file[f] = int(len(part))
+        frames.append(part)
+    df = clean(pd.concat(frames, ignore_index=True))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(out, index=False)
+    write_manifest(
+        out,
+        df,
+        extra={
+            "source": "CICIDS2017 corrected release (Liu et al., CNS 2022)",
+            "source_url": CORRECTED_URL,
+            "rows_per_file": per_file,
+            "rows_per_label_raw": df[LABEL_RAW_COL].value_counts().to_dict(),
+            "attempted_relabelled_benign": int(
+                df[LABEL_RAW_COL].astype(str).str.contains(ATTEMPTED_SUFFIX).sum()
+            ),
+            "n_columns": int(df.shape[1]),
+        },
+    )
+    return out
 
 
 def write_manifest(parquet_path: Path, df: pd.DataFrame, extra: dict | None = None) -> Path:
     """Write manifest.json next to the parquet: row counts, class counts, sha256."""
+    by_day = df[DAY_COL].value_counts().sort_index().to_dict() if DAY_COL in df else {}
     manifest = {
         "file": parquet_path.name,
         "sha256": sha256_file(parquet_path),
         "n_rows": int(len(df)),
-        "rows_per_day": df[DAY_COL].value_counts().sort_index().to_dict() if DAY_COL in df else {},
-        "rows_per_label": df["Label"].value_counts().to_dict() if "Label" in df else {},
+        "rows_per_day": by_day,
+        "rows_per_label": df[LABEL_COL].value_counts().to_dict() if LABEL_COL in df else {},
         **(extra or {}),
     }
     out = parquet_path.with_name("manifest.json")
@@ -151,7 +259,6 @@ def load_canonical() -> pd.DataFrame:
     path = canonical_path()
     if not path.exists():
         raise FileNotFoundError(
-            f"{path} not found. The CIC-IDS2017 pipeline is not built yet "
-            "(TODO(devaansh)); use dataset: synthetic for now."
+            f"{path} not found. Build it with: uv run python scripts/build_cicids2017.py --download"
         )
     return pd.read_parquet(path)
