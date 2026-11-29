@@ -1,0 +1,14 @@
+# Default: both maintainers review everything else.
+*                                          @DevaanshPathak @ChiraG-KalRa-IND
+
+# Data pipeline, splits, preprocessing, runner and CI: Devaansh
+/src/ids_shortcuts/data/                   @DevaanshPathak
+/src/ids_shortcuts/eval/splits.py          @DevaanshPathak
+/src/ids_shortcuts/preprocess.py           @DevaanshPathak
+/run.py                                    @DevaanshPathak
+/.github/                                  @DevaanshPathak
+
+# Chirag's models and attribution
+/src/ids_shortcuts/models/xgb.py           @ChiraG-KalRa-IND
+/src/ids_shortcuts/models/mlp.py           @ChiraG-KalRa-IND
+/src/ids_shortcuts/eval/attribution/       @ChiraG-KalRa-IND
