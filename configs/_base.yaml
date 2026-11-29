@@ -1,0 +1,14 @@
+# Defaults shared by every generated config. Edit here, then re-run:
+#   uv run python scripts/gen_configs.py
+# Every model gets the same data, HPO budget and eval settings.
+data:
+  val_frac: 0.1
+  drop_features: null
+hpo:
+  n_trials: 20
+  metric: macro_f1
+  timeout_min: 60
+eval:
+  fixed_recall: 0.95
+  ece_bins: 15
+output_dir: results

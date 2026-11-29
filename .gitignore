@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data: never commit raw or processed datasets
+/data_cache/
+/data/
+*.pcap
+*.pcap_ISCX.csv
+*.parquet
+!tests/fixtures/*.parquet
+
+# Run artefacts (results.csv and figures are committed, per-run dirs are not)
+results/runs/
+results/tables/*.tmp
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local env
+.env
+.claude/settings.local.json
