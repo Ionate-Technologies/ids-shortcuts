@@ -185,9 +185,10 @@ Real data (Devaansh):
 | Item | Owner | Status |
 |---|---|---|
 | Original vs corrected CIC-IDS2017 release | Devaansh | **Decided**: corrected (CNS2022); original as a later comparison row ([#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7)) |
-| Dataset licences (no re-hosting; UNSW-NB15 is academic-only) | Devaansh | **Resolved**: no copies anywhere, Kaggle downloads from source. UNSW-NB15 commercial question open before phase 5 ([#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9)) |
+| Dataset licences (no re-hosting; UNSW-NB15 is academic-only) | Devaansh | **Resolved**: no copies anywhere, Kaggle downloads from source. UNSW-NB15 OK: the study is open-source academic research ([#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9)) |
 | Full CIC-IDS2017 (~2.8M flows) may be slow for SHAP / FT-Transformer | Both | Subsample for attribution; document it |
 | Multiclass `temporal` compares different class sets than `random` | Both | Report binary as the headline for temporal; log exclusions |
+| `shortcut_removal` re-creates 34,315 cross-split duplicates on CIC-IDS2017 | Devaansh | **Decided**: keep the rows identical to `random`; the gap is a lower bound (`docs/data.md#dedup-on-cic-ids2017`) |
 | GitHub Free private repo: no branch protection | Devaansh | Chirag has read access + fork PRs; only Devaansh can merge |
 
 ## 8. Where things live
