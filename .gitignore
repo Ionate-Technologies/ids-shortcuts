@@ -19,6 +19,7 @@ dist/
 
 # Run artefacts (results.csv and figures are committed, per-run dirs are not)
 results/runs/
+results/local/
 results/tables/*.tmp
 
 # Editors / OS
