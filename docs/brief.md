@@ -34,3 +34,5 @@ both train and test, and the excluded classes are logged.
 **Headline result.** For each model: the drop from the `random` score to the honest
 splits. Then attribution (permutation/SHAP, single-feature probes, counterfactual
 perturbations) to show which features explain the drop.
+
+<!-- ok-to-test smoke test; this PR will be closed without merging -->
