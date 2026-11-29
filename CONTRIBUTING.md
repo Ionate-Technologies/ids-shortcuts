@@ -1,0 +1,100 @@
+# Contributing
+
+Two maintainers: **Devaansh** ([@DevaanshPathak](https://github.com/DevaanshPathak)) and
+**Chirag** ([@ChiraG-KalRa-IND](https://github.com/ChiraG-KalRa-IND)).
+What we're building and why: [docs/PRD.md](docs/PRD.md).
+
+## Setup (3 commands)
+
+Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.11 for you).
+
+```bash
+git clone https://github.com/<you>/ids-shortcuts.git && cd ids-shortcuts   # your fork, see below
+uv sync --extra dev            # add: --extra xgb / --extra torch / --extra attr / --extra hpo
+uv run pytest                  # ~1 min, all synthetic, CPU only
+```
+
+Then install the git hooks once: `uv run pre-commit install`.
+
+Smoke test (the phase-1 "done when" check):
+```bash
+uv run python run.py -c configs/generated/synthetic/dummy_majority_temporal_binary_seed0.yaml --output-dir results/local
+uv run python scripts/make_results_table.py --results results/local/results.csv --out-dir results/local/tables
+```
+
+## How we work
+
+- **Fork-based PRs.** Chirag has read access: fork `Ionate-Technologies/ids-shortcuts`,
+  push branches to your fork, and open PRs against `main`. Only Devaansh merges.
+  Keep your fork in sync with `git remote add upstream https://github.com/Ionate-Technologies/ids-shortcuts.git`,
+  then `git fetch upstream && git rebase upstream/main`.
+- **Branch naming:** `<name>/<short-topic>`, e.g. `chirag/xgb-baseline`, `devaansh/cic-cleaning`.
+- **One PR per issue.** Put `Closes #N` in the PR description. Every issue has a Linear twin (ION-*); GitHub is where code discussion happens.
+- **The other person reviews.** No self-merges. CI must be green.
+- **Protected files.** No PR may change `src/ids_shortcuts/preprocess.py`,
+  `src/ids_shortcuts/eval/splits.py` or `src/ids_shortcuts/data/dedup.py` without the
+  other maintainer's explicit OK in the PR thread. They define what "leakage-free" means.
+- **Tick the PRD.** When your PR completes a requirement in `docs/PRD.md`, tick its checkbox in the same PR.
+- Commit messages: `feat(models): ...`, `fix(eval): ...`, `docs: ...`, `test: ...`, `chore: ...`.
+
+## Adding a model
+
+1. Open the stub, e.g. [`src/ids_shortcuts/models/xgb.py`](src/ids_shortcuts/models/xgb.py),
+   and replace `StubModel` with `BaseModel`:
+
+   ```python
+   from typing import ClassVar
+   import numpy as np, pandas as pd
+   from ids_shortcuts.models.base import BaseModel, FitInfo, TrainView
+   from ids_shortcuts.models.registry import register
+
+   @register("xgb")
+   class XGBoostModel(BaseModel):
+       owner = "Chirag"
+       smoke_params: ClassVar[dict] = {"n_estimators": 20, "max_depth": 3}   # used by the conformance test
+
+       def fit(self, train: TrainView) -> FitInfo:
+           self._remember(train)                       # stores class/feature names
+           ...                                          # use train.X_train / y_train / X_val / y_val only
+           return FitInfo(n_iterations=..., best_val_score=...)
+
+       def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+           ...                                          # shape (n, train.n_classes), rows sum to 1
+   ```
+
+   Rules: data arrives **already preprocessed** (no identifiers, already scaled). Never fit
+   scalers, never look at test data, seed everything from `self.seed`, respect `self.device`.
+   Optional: `feature_importance()` → `pd.Series` indexed by feature name, plus custom `save`/`load`.
+
+2. **Conformance test.** `uv run pytest tests/test_model_contract.py -v`. Your model is
+   picked up automatically once it's no longer a stub: shape, rows sum to 1, determinism,
+   save/load, for binary *and* multiclass.
+3. **Configs.** Add default params to `MODEL_PARAMS` in
+   [`scripts/gen_configs.py`](scripts/gen_configs.py), run `uv run python scripts/gen_configs.py`,
+   and commit the regenerated `configs/generated/` (CI checks they're fresh).
+4. **Run synthetic configs** and paste the table into the PR:
+   ```bash
+   uv run python run.py -c "configs/generated/synthetic/xgb_*.yaml" --output-dir results/local
+   uv run python scripts/make_results_table.py --results results/local/results.csv --out-dir results/local/tables
+   ```
+5. Optional dependencies (xgboost, torch, …) can be imported at module top level. If the
+   extra isn't installed, the registry records the module as unavailable instead of crashing.
+   The CI `models` job installs every extra and fails if any model module can't import.
+
+## Adding an attribution method
+
+See [`src/ids_shortcuts/eval/attribution/README.md`](src/ids_shortcuts/eval/attribution/README.md).
+Validate on the synthetic planted shortcut ([docs/data.md](docs/data.md#synthetic-dataset-planted-ground-truth)) before using real data.
+
+## Results
+
+- `results/results.csv` is committed. Only append rows from **clean commits** (`git_dirty=False`) that you intend to keep.
+- `results/runs/` is gitignored (predictions, models, metrics.json).
+- For scratch work use `--output-dir results/local` (gitignored).
+
+## Hard rules
+
+- Never commit raw or processed data.
+- Never fit anything on test data.
+- Never use accuracy as the headline metric.
+- Keep models to the `BaseModel` interface.
