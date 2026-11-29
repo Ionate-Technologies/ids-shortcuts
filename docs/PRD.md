@@ -138,11 +138,11 @@ Harness (done in the scaffold):
 Real data (Devaansh):
 - [x] CIC-IDS2017 download + cleaning → canonical parquet + manifest. [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7) · `data/cicids2017.py`
 - [x] Decide: original release vs corrected re-release → **corrected (CNS2022)**, see `docs/data.md`. [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7)
-- [ ] Real splits + dedup on CIC-IDS2017; dummy baselines on all cicids2017 configs. [#8](https://github.com/Ionate-Technologies/ids-shortcuts/issues/8)
+- [x] Real splits + dedup on CIC-IDS2017; dummy baselines on all cicids2017 configs (`results/tables/`). [#8](https://github.com/Ionate-Technologies/ids-shortcuts/issues/8)
 - [ ] Dataset licence, citation and size confirmed. [#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9) · `docs/data.md`
 - [ ] Literature pass on known CIC-IDS2017 / UNSW-NB15 flaws (both). [#13](https://github.com/Ionate-Technologies/ids-shortcuts/issues/13) · `docs/related_work.md`
 
-**Done when:** `run.py` produces dummy-baseline rows for synthetic *and* cicids2017 in every setup.
+**Done when:** `run.py` produces dummy-baseline rows for synthetic *and* cicids2017 in every setup. ✅ cicids2017 rows in `results/results.csv` (temporal is binary-only on CIC; see docs/data.md).
 
 ### Phase 2: Baselines ([milestone](https://github.com/Ionate-Technologies/ids-shortcuts/milestone/2))
 - [ ] **XGBoost** passes the conformance test; runs all setups × label modes; imbalance handling documented. [#1](https://github.com/Ionate-Technologies/ids-shortcuts/issues/1) · `models/xgb.py` (Chirag)
