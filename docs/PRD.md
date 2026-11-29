@@ -139,7 +139,7 @@ Real data (Devaansh):
 - [x] CIC-IDS2017 download + cleaning → canonical parquet + manifest. [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7) · `data/cicids2017.py`
 - [x] Decide: original release vs corrected re-release → **corrected (CNS2022)**, see `docs/data.md`. [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7)
 - [x] Real splits + dedup on CIC-IDS2017; dummy baselines on all cicids2017 configs (`results/tables/`). [#8](https://github.com/Ionate-Technologies/ids-shortcuts/issues/8)
-- [ ] Dataset licence, citation and size confirmed. [#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9) · `docs/data.md`
+- [x] Dataset licence, citation and size confirmed (`docs/data.md#licence--citation`). [#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9) · `docs/data.md`
 - [ ] Literature pass on known CIC-IDS2017 / UNSW-NB15 flaws (both). [#13](https://github.com/Ionate-Technologies/ids-shortcuts/issues/13) · `docs/related_work.md`
 
 **Done when:** `run.py` produces dummy-baseline rows for synthetic *and* cicids2017 in every setup. ✅ cicids2017 rows in `results/results.csv` (temporal is binary-only on CIC; see docs/data.md).
@@ -185,7 +185,7 @@ Real data (Devaansh):
 | Item | Owner | Status |
 |---|---|---|
 | Original vs corrected CIC-IDS2017 release | Devaansh | **Decided**: corrected (CNS2022); original as a later comparison row ([#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7)) |
-| Dataset licence permits a private Kaggle Dataset copy | Devaansh | **Open**: [#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9) |
+| Dataset licences (no re-hosting; UNSW-NB15 is academic-only) | Devaansh | **Resolved**: no copies anywhere, Kaggle downloads from source. UNSW-NB15 commercial question open before phase 5 ([#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9)) |
 | Full CIC-IDS2017 (~2.8M flows) may be slow for SHAP / FT-Transformer | Both | Subsample for attribution; document it |
 | Multiclass `temporal` compares different class sets than `random` | Both | Report binary as the headline for temporal; log exclusions |
 | GitHub Free private repo: no branch protection | Devaansh | Chirag has read access + fork PRs; only Devaansh can merge |

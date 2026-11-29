@@ -77,8 +77,10 @@ docs/           PRD, brief, data notes, related work
 
 - **Code:** [Apache-2.0](LICENSE).
 - **Write-up, docs and figures** (`docs/`, `results/figures/`): [CC-BY-4.0](LICENSE-docs).
-- **Datasets are not redistributed here.** CIC-IDS2017 and UNSW-NB15 are subject to
-  their own terms; download them from the official sources (see [docs/data.md](docs/data.md)).
+- **Datasets are not redistributed here.** CIC-IDS2017 (corrected release, Liu et al. 2022,
+  derived from Sharafaldin et al. 2018) and UNSW-NB15 (academic use) are subject to their own
+  terms. `scripts/build_cicids2017.py --download` fetches from the original host. See
+  [docs/data.md](docs/data.md#licence--citation) for the terms and required citations.
 
 ## Authors
 
