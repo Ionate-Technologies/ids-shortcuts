@@ -4,9 +4,9 @@ Deep models (MLP, 1D-CNN, FT-Transformer, autoencoder) on full CIC-IDS2017 run o
 Kaggle notebooks. Everything else is CPU-friendly locally.
 
 ## 1. One-time setup
-- **Data:** upload the canonical parquet + `manifest.json` (built locally by
-  `data/cicids2017.py`) as a **private Kaggle Dataset**, e.g. `ids-shortcuts-cicids2017`.
-  Confirm the licence allows this first ([#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9)).
+- **Data:** nothing to upload. The corrected CIC-IDS2017 zip is public, so the notebook
+  downloads and builds it itself (~1 min, needs Internet enabled in notebook settings).
+  This avoids re-hosting the dataset (see [docs/data.md](../../docs/data.md#licence--citation)).
 - **Code access:** the repo is private, so create a fine-grained GitHub token with
   read-only *Contents* access to `Ionate-Technologies/ids-shortcuts` and store it as a
   Kaggle **Secret** named `GH_TOKEN` (Add-ons → Secrets).
@@ -20,13 +20,14 @@ tok = UserSecretsClient().get_secret("GH_TOKEN")
 subprocess.run(["pip", "install", "-q",
     f"ids-shortcuts[xgb] @ git+https://{tok}@github.com/Ionate-Technologies/ids-shortcuts.git@<COMMIT_SHA>"],
     check=True)
-os.environ["IDS_DATA_DIR"] = "/kaggle/input/ids-shortcuts-cicids2017"   # expects cicids2017/canonical.parquet inside
+os.environ["IDS_DATA_DIR"] = "/kaggle/working/data_cache"
 ```
 
 ```python
-# Configs aren't part of the installed package, so fetch the repo at the same SHA
+# Configs and scripts aren't part of the installed package, so fetch the repo at the same SHA
 subprocess.run(["git", "clone", "-q", f"https://{tok}@github.com/Ionate-Technologies/ids-shortcuts.git", "repo"], check=True)
 subprocess.run(["git", "-C", "repo", "checkout", "-q", "<COMMIT_SHA>"], check=True)
+subprocess.run(["python", "repo/scripts/build_cicids2017.py", "--download"], check=True)  # sha256-verified
 subprocess.run(["python", "repo/run.py", "-c", "repo/configs/generated/cicids2017/mlp_temporal_binary_seed0.yaml",
                 "--device", "cuda", "--output-dir", "/kaggle/working/results"], check=True)
 ```

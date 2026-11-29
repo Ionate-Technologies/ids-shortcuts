@@ -14,6 +14,7 @@ Splits, dedup and preprocessing only rely on the names defined here.
 from __future__ import annotations
 
 LABEL_COL = "Label"
+LABEL_RAW_COL = "label_raw"  # fine-grained source label, kept for analysis, never a feature
 DAY_COL = "day"
 BENIGN_LABEL = "BENIGN"
 ATTACK_LABEL = "ATTACK"  # class name used for the attack class in binary mode
@@ -32,7 +33,7 @@ IDENTIFIER_COLS: tuple[str, ...] = (
 )
 
 # Non-feature bookkeeping columns. They're needed for splitting, then removed from X.
-META_COLS: tuple[str, ...] = (LABEL_COL, DAY_COL)
+META_COLS: tuple[str, ...] = (LABEL_COL, LABEL_RAW_COL, DAY_COL)
 
 # Features suspected to be capture artefacts, not attack behaviour.
 # IPs and timestamps are already removed as identifiers; ports and TCP
@@ -46,26 +47,35 @@ SHORTCUT_CANDIDATES: tuple[str, ...] = (
     "Init_Win_bytes_backward",
 )
 
-# Raw CIC-IDS2017 label -> coarse attack family (used if we collapse classes).
-# The web-attack labels contain a mangled dash in the raw CSVs; normalise it
-# before looking labels up here (see data/cicids2017.py::normalize_label).
-# TODO(devaansh): verify the exact raw strings against the downloaded files.
+# Raw CIC-IDS2017 label -> attack family (the canonical ``Label``).
+# Covers both the original release (after normalize_label) and the corrected
+# CNS2022 release. Unknown labels make cicids2017.clean() fail loudly.
+# Decisions (see docs/data.md#label-mapping):
+# * Heartbleed (11 flows) is folded into DoS: too small to be its own class.
+# * "Infiltration - Portscan" (corrected release, Thu) stays Infiltration: it's
+#   part of the infiltration campaign, run from the compromised host.
+# * "- Attempted" flows are relabelled BENIGN before this lookup (authors' advice).
 CICIDS2017_LABEL_FAMILY: dict[str, str] = {
     "BENIGN": "BENIGN",
     "DoS Hulk": "DoS",
     "DoS GoldenEye": "DoS",
     "DoS slowloris": "DoS",
+    "DoS Slowloris": "DoS",
     "DoS Slowhttptest": "DoS",
     "Heartbleed": "DoS",
     "DDoS": "DDoS",
     "PortScan": "PortScan",
+    "Portscan": "PortScan",
     "FTP-Patator": "BruteForce",
     "SSH-Patator": "BruteForce",
     "Web Attack - Brute Force": "WebAttack",
     "Web Attack - XSS": "WebAttack",
     "Web Attack - Sql Injection": "WebAttack",
+    "Web Attack - SQL Injection": "WebAttack",
     "Infiltration": "Infiltration",
+    "Infiltration - Portscan": "Infiltration",
     "Bot": "Bot",
+    "Botnet": "Bot",
 }
 
 
