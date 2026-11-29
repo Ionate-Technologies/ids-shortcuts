@@ -140,7 +140,7 @@ Real data (Devaansh):
 - [x] Decide: original release vs corrected re-release → **corrected (CNS2022)**, see `docs/data.md`. [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7)
 - [x] Real splits + dedup on CIC-IDS2017; dummy baselines on all cicids2017 configs (`results/tables/`). [#8](https://github.com/Ionate-Technologies/ids-shortcuts/issues/8)
 - [x] Dataset licence, citation and size confirmed (`docs/data.md#licence--citation`). [#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9) · `docs/data.md`
-- [ ] Literature pass on known CIC-IDS2017 / UNSW-NB15 flaws (both). [#13](https://github.com/Ionate-Technologies/ids-shortcuts/issues/13) · `docs/related_work.md`
+- [x] Literature pass on known CIC-IDS2017 / UNSW-NB15 flaws (both; first pass done, keep appending). [#13](https://github.com/Ionate-Technologies/ids-shortcuts/issues/13) · `docs/related_work.md`
 
 **Done when:** `run.py` produces dummy-baseline rows for synthetic *and* cicids2017 in every setup. ✅ cicids2017 rows in `results/results.csv` (temporal is binary-only on CIC; see docs/data.md).
 
