@@ -31,6 +31,12 @@ uv run python scripts/make_results_table.py --results results/local/results.csv 
 - **Branch naming:** `<name>/<short-topic>`, e.g. `chirag/xgb-baseline`, `devaansh/cic-cleaning`.
 - **One PR per issue.** Put `Closes #N` in the PR description. Every issue has a Linear twin (ION-*); GitHub is where code discussion happens.
 - **The other person reviews.** No self-merges. CI must be green.
+- **CI on fork PRs is triggered by a maintainer.** CI doesn't start by itself on a fork PR.
+  Once Devaansh has looked at the diff, he comments **`/ok-to-test`** (alias `/retest`) on the
+  PR. That runs the full CI (lint, tests, model contract with xgb + torch) on exactly the
+  commit he saw, and posts an `ok-to-test` status plus a ✅/❌ comment. **Every new push
+  needs a new `/ok-to-test`**: if the PR moved after the comment, the run refuses to test it.
+  Run `uv run pytest` locally before asking. How it works: `.github/workflows/ok-to-test.yml`.
 - **Protected files.** No PR may change `src/ids_shortcuts/preprocess.py`,
   `src/ids_shortcuts/eval/splits.py` or `src/ids_shortcuts/data/dedup.py` without the
   other maintainer's explicit OK in the PR thread. They define what "leakage-free" means.
