@@ -39,7 +39,9 @@ META_COLS: tuple[str, ...] = (LABEL_COL, LABEL_RAW_COL, DAY_COL)
 # IPs and timestamps are already removed as identifiers; ports and TCP
 # window/TTL-like fields are what remain. The ``shortcut_removal`` setup drops
 # these, and ``DataCfg.drop_features`` can override the list per run.
-# TODO(devaansh): extend with literature findings (docs/related_work.md).
+# Reviewed against the literature (docs/related_work.md, "How this changes our design"):
+# add features only with evidence from the single-feature probes (#5) or a cited source.
+# Suspects: min_seg_size_forward, Protocol, ICMP Code/Type, Total TCP Flow Time.
 SHORTCUT_CANDIDATES: tuple[str, ...] = (
     "Source Port",
     "Destination Port",
