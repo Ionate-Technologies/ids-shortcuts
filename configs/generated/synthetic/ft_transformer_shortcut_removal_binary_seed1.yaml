@@ -1,0 +1,18 @@
+model:
+  name: ft_transformer
+  params: {}
+data:
+  dataset: synthetic
+  setup: shortcut_removal
+  label_mode: binary
+  val_frac: 0.1
+  drop_features: null
+seed: 1
+hpo:
+  n_trials: 20
+  metric: macro_f1
+  timeout_min: 60.0
+eval:
+  fixed_recall: 0.95
+  ece_bins: 15
+output_dir: results

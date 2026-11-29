@@ -1,0 +1,88 @@
+"""Generate one YAML per (dataset x model x setup x label_mode x seed).
+
+    uv run python scripts/gen_configs.py            # (re)write configs/generated/
+    uv run python scripts/gen_configs.py --check    # exit 1 if committed configs are stale
+
+To add a model: add its params to MODEL_PARAMS below, re-run, and commit the YAMLs.
+"""
+
+from __future__ import annotations
+
+import shutil
+import sys
+from pathlib import Path
+
+import typer
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from ids_shortcuts.config import RunConfig, dump_config  # noqa: E402
+
+BASE = ROOT / "configs" / "_base.yaml"
+OUT = ROOT / "configs" / "generated"
+
+DATASETS = ("synthetic", "cicids2017")
+SETUPS = ("random", "temporal", "shortcut_removal")  # cross_dataset: phase 5
+LABEL_MODES = ("binary", "multiclass")
+SEEDS = (0, 1, 2)
+
+# Default (pre-HPO) hyperparameters per model. HPO (issue #3) searches around these.
+MODEL_PARAMS: dict[str, dict] = {
+    "dummy_majority": {},
+    "dummy_stratified": {},
+    "xgb": {},  # TODO(chirag): e.g. n_estimators, max_depth, learning_rate
+    "mlp": {},  # TODO(chirag): e.g. hidden sizes, dropout, lr, max_epochs, patience
+    "cnn1d": {},  # TODO(devaansh)
+    "ft_transformer": {},  # TODO(devaansh)
+    "autoencoder": {},  # TODO(devaansh)
+}
+
+
+def build_all() -> dict[Path, str]:
+    base = yaml.safe_load(BASE.read_text())
+    files: dict[Path, str] = {}
+    for dataset in DATASETS:
+        for model, params in MODEL_PARAMS.items():
+            for setup in SETUPS:
+                for mode in LABEL_MODES:
+                    for seed in SEEDS:
+                        raw = {
+                            **base,
+                            "model": {"name": model, "params": params},
+                            "data": {
+                                **base.get("data", {}),
+                                "dataset": dataset,
+                                "setup": setup,
+                                "label_mode": mode,
+                            },
+                            "seed": seed,
+                        }
+                        cfg = RunConfig.model_validate(raw)
+                        path = OUT / dataset / f"{model}_{setup}_{mode}_seed{seed}.yaml"
+                        files[path] = dump_config(cfg)
+    return files
+
+
+def main(check: bool = typer.Option(False, help="Fail if configs/generated is out of date")):
+    files = build_all()
+    if check:
+        existing = {p for p in OUT.rglob("*.yaml")}
+        stale = [p for p, text in files.items() if not p.exists() or p.read_text() != text]
+        extra = existing - set(files)
+        if stale or extra:
+            typer.echo(f"stale: {len(stale)}, extra: {len(extra)}. Run scripts/gen_configs.py")
+            raise typer.Exit(1)
+        typer.echo(f"configs up to date ({len(files)} files)")
+        return
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    for path, text in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    typer.echo(f"wrote {len(files)} configs to {OUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    typer.run(main)
