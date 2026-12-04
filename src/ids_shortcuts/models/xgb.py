@@ -1,27 +1,139 @@
-"""XGBoost baseline.
-
-Notes for the implementer:
-- Import xgboost at module top-level; if the 'xgb' extra is missing, the
-  registry records this module as unavailable instead of crashing.
-- Handle class imbalance (e.g. sample weights from train class frequencies) and
-  document the choice in the class docstring.
-- Use `self.seed` for random_state; set n_jobs so results are deterministic.
-- Implement `feature_importance()` (gain), indexed by feature name.
-- Multiclass: num_class = train.n_classes; binary: still return (n, 2).
-
-STATUS: STUB. Owner: Chirag. Tracked in GitHub issue #1.
-Implement by subclassing BaseModel (see models/base.py and CONTRIBUTING.md
-"Adding a model"). tests/test_model_contract.py starts checking this model
-automatically once `is_stub` is gone.
-"""
+"""XGBoost baseline with balanced training sample weights."""
 
 from __future__ import annotations
 
-from ids_shortcuts.models.base import StubModel
+from typing import ClassVar
+
+import numpy as np
+import pandas as pd
+
+from xgboost import XGBClassifier
+from sklearn.metrics import f1_score
+from sklearn.utils.class_weight import compute_sample_weight
+
+from ids_shortcuts.models.base import BaseModel, FitInfo, TrainView
 from ids_shortcuts.models.registry import register
 
 
 @register("xgb")
-class XGBoostModel(StubModel):
+class XGBoostModel(BaseModel):
+    """Handles class imbalance using balanced sample weights."""
+
     owner = "Chirag"
-    issue_hint = "See GitHub issue #1 and CONTRIBUTING.md#adding-a-model."
+
+    smoke_params: ClassVar[dict] = {
+        "n_estimators": 20,
+        "max_depth": 3,
+    }
+
+    def fit(self, train: TrainView) -> FitInfo:
+
+        # 1. Store class and feature information
+        self._remember(train)
+
+        # 2. Prepare hyperparameters
+        params = dict(self.params)
+
+        params["random_state"] = self.seed
+        params["n_jobs"] = 1
+        params["device"] = self.device
+        params["tree_method"] = "hist"
+
+        # 3. Handle missing training classes
+        self.classes_, y_encoded = np.unique(
+            train.y_train.to_numpy(),
+            return_inverse=True,
+        )
+
+        n_classes = len(self.classes_)
+
+        # Handle training data containing only one class
+        self.model = None
+
+        if n_classes == 1:
+            n_iterations = 0
+
+        else:
+
+            # 4. Set classification objective
+            if n_classes == 2:
+                params["objective"] = "binary:logistic"
+                params.pop("num_class", None)
+            else:
+                params["objective"] = "multi:softprob"
+                params["num_class"] = n_classes
+
+            # 5. Handle class imbalance
+            weights = compute_sample_weight(
+                class_weight="balanced",
+                y=y_encoded,
+            )
+
+            # 6. Initialize the model
+            self.model = XGBClassifier(**params)
+
+            # 7. Train the model
+            self.model.fit(
+                train.X_train,
+                y_encoded,
+                sample_weight=weights,
+            )
+
+            # 8. Get actual boosting rounds
+            n_iterations = (
+                self.model.get_booster().num_boosted_rounds()
+            )
+
+        # 9. Calculate validation macro F1
+        y_pred = self.predict(train.X_val)
+
+        val_score = f1_score(
+            train.y_val,
+            y_pred,
+            labels=np.unique(train.y_val),
+            average="macro",
+            zero_division=0,
+        )
+
+        # 10. Return training information
+        return FitInfo(
+            n_iterations=n_iterations,
+            best_val_score=float(val_score),
+        )
+
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+
+        # Create probability matrix for all expected classes
+        probabilities = np.zeros(
+            (len(X), self.n_classes_),
+            dtype=float,
+        )
+
+        if self.model is None:
+            probabilities[:, self.classes_[0]] = 1.0
+        else:
+            probabilities[:, self.classes_] = (
+                self.model.predict_proba(X)
+            )
+
+        return probabilities
+
+    def feature_importance(self) -> pd.Series:
+
+        if self.model is None:
+            return pd.Series(
+                0.0,
+                index=self.feature_names_,
+            )
+
+        importance = self.model.get_booster().get_score(
+            importance_type="gain"
+        )
+
+        return pd.Series(
+            importance,
+            dtype=float,
+        ).reindex(
+            self.feature_names_,
+            fill_value=0.0,
+        )

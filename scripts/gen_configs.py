@@ -32,7 +32,15 @@ SEEDS = (0, 1, 2)
 MODEL_PARAMS: dict[str, dict] = {
     "dummy_majority": {},
     "dummy_stratified": {},
-    "xgb": {},  # TODO(chirag): e.g. n_estimators, max_depth, learning_rate
+
+    "xgb": {
+    "n_estimators": 100,
+    "max_depth": 6,
+    "learning_rate": 0.1,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    },# TODO(chirag): e.g. n_estimators, max_depth, learning_rate "hpo remaining"
+
     "mlp": {},  # TODO(chirag): e.g. hidden sizes, dropout, lr, max_epochs, patience
     "cnn1d": {},  # TODO(devaansh)
     "ft_transformer": {},  # TODO(devaansh)
