@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| **Owners** | Devaansh Pathak ([@DevaanshPathak](https://github.com/DevaanshPathak)), Chirag Kalra ([@ChiraG-KalRa-IND](https://github.com/ChiraG-KalRa-IND)) |
+| **Owners** | Devaansh Pathak ([@DevaanshPathak](https://github.com/DevaanshPathak)), Chirag Kalra ([@ChiragKalra14](https://github.com/ChiragKalra14)) |
 | **Org** | Ionate Technologies |
 | **Status** | Phase 1 (Foundations): harness done on synthetic data; real data pipeline in progress |
 | **Tracking** | [GitHub issues](https://github.com/Ionate-Technologies/ids-shortcuts/issues) · [Milestones](https://github.com/Ionate-Technologies/ids-shortcuts/milestones) · [Linear: IDS Shortcuts Project](https://linear.app/ionatetechnologies/project/ids-shortcuts-project-03051b37039a) |
