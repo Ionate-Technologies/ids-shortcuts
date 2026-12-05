@@ -82,13 +82,12 @@ class MLPModel(BaseModel):
         hidden_sizes = self.params.get("hidden_sizes", [128, 64])
         dropout = self.params.get("dropout", 0.2)
         lr = self.params.get("lr", 0.001)
-        batch_size = self.params.get("batch_size", 256)
+        batch_size = self.params.get("batch_size", 1024)
         max_epochs = self.params.get("max_epochs", 50)
         patience = self.params.get("patience", 5)
 
         # 3. Set random seeds
         torch.manual_seed(self.seed)
-        np.random.seed(self.seed)  # noqa: NPY002
 
         # 4. Convert data into tensors
         X_train = torch.tensor(
@@ -232,7 +231,7 @@ class MLPModel(BaseModel):
     def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
         self.model.eval()
 
-        batch_size = self.params.get("batch_size", 256)
+        batch_size = self.params.get("batch_size", 1024)
 
         X_tensor = torch.tensor(
             X.to_numpy(),
