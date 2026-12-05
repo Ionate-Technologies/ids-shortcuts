@@ -4,9 +4,20 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Also called by ok-to-test.yml to test a fork PR after a maintainer's /ok-to-test.
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to test (e.g. refs/pull/12/head)
+        type: string
+        required: true
+      expected_sha:
+        description: Refuse to run unless the ref still points at this commit
+        type: string
+        required: true
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -19,6 +30,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || '' }}
+          persist-credentials: false
+      - name: Verify the approved commit
+        if: inputs.expected_sha != ''
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.expected_sha }}" || {
+            echo "::error::PR head moved after /ok-to-test; ask the maintainer to re-approve"; exit 1; }
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
@@ -37,6 +56,14 @@ jobs:
       IDS_REQUIRE_ALL_MODELS: "1" # every model module must import with all extras
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || '' }}
+          persist-credentials: false
+      - name: Verify the approved commit
+        if: inputs.expected_sha != ''
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.expected_sha }}" || {
+            echo "::error::PR head moved after /ok-to-test; ask the maintainer to re-approve"; exit 1; }
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true

@@ -108,3 +108,27 @@ def test_results_table_script(tmp_path):
     table = pd.read_csv(tmp_path / "tables" / "gap_macro_f1.csv")
     assert table.loc[0, "gap_temporal"] == pytest.approx(0.4)
     assert table.loc[0, "gap_shortcut_removal"] == pytest.approx(0.2)
+
+
+def test_git_dirty_ignores_results_dir(tmp_path, monkeypatch):
+    import subprocess as sp
+
+    from ids_shortcuts.tracking import git_info
+
+    def git(*args):
+        sp.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("config", "user.email", "t@example.com")
+    git("config", "user.name", "t")
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "results.csv").write_text("a\n")
+    (tmp_path / "code.py").write_text("x = 1\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "init")
+    monkeypatch.chdir(tmp_path)
+    assert git_info()[1] is False
+    (tmp_path / "results" / "results.csv").write_text("a\n1\n")  # a run appended a row
+    assert git_info()[1] is False
+    (tmp_path / "code.py").write_text("x = 2\n")  # real code change
+    assert git_info()[1] is True
