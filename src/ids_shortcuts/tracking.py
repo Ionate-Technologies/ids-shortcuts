@@ -28,14 +28,30 @@ def set_seeds(seed: int) -> None:
         pass
 
 
+# Paths that runs themselves modify. Changes here don't make a run "dirty",
+# otherwise every row after the first appended results.csv row would be.
+DIRTY_IGNORE: tuple[str, ...] = ("results",)
+
+
 def git_info() -> tuple[str, bool]:
-    """(sha, dirty). Returns ("unknown", False) outside a git checkout."""
+    """(sha, dirty). dirty = tracked files changed outside DIRTY_IGNORE.
+
+    Returns ("unknown", False) outside a git checkout.
+    """
     try:
         sha = subprocess.run(
             ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
         ).stdout.strip()
         status = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no"],
+            [
+                "git",
+                "status",
+                "--porcelain",
+                "--untracked-files=no",
+                "--",
+                ".",
+                *(f":(top,exclude){p}" for p in DIRTY_IGNORE),
+            ],
             capture_output=True,
             text=True,
             check=True,

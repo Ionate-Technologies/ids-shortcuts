@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| **Owners** | Devaansh Pathak ([@DevaanshPathak](https://github.com/DevaanshPathak)), Chirag Kalra ([@ChiraG-KalRa-IND](https://github.com/ChiraG-KalRa-IND)) |
+| **Owners** | Devaansh Pathak ([@DevaanshPathak](https://github.com/DevaanshPathak)), Chirag Kalra ([@ChiragKalra14](https://github.com/ChiragKalra14)) |
 | **Org** | Ionate Technologies |
 | **Status** | Phase 1 (Foundations): harness done on synthetic data; real data pipeline in progress |
 | **Tracking** | [GitHub issues](https://github.com/Ionate-Technologies/ids-shortcuts/issues) · [Milestones](https://github.com/Ionate-Technologies/ids-shortcuts/milestones) · [Linear: IDS Shortcuts Project](https://linear.app/ionatetechnologies/project/ids-shortcuts-project-03051b37039a) |
@@ -138,14 +138,14 @@ Harness (done in the scaffold):
 Real data (Devaansh):
 - [x] CIC-IDS2017 download + cleaning → canonical parquet + manifest. [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7) · `data/cicids2017.py`
 - [x] Decide: original release vs corrected re-release → **corrected (CNS2022)**, see `docs/data.md`. [#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7)
-- [ ] Real splits + dedup on CIC-IDS2017; dummy baselines on all cicids2017 configs. [#8](https://github.com/Ionate-Technologies/ids-shortcuts/issues/8)
-- [ ] Dataset licence, citation and size confirmed. [#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9) · `docs/data.md`
-- [ ] Literature pass on known CIC-IDS2017 / UNSW-NB15 flaws (both). [#13](https://github.com/Ionate-Technologies/ids-shortcuts/issues/13) · `docs/related_work.md`
+- [x] Real splits + dedup on CIC-IDS2017; dummy baselines on all cicids2017 configs (`results/tables/`). [#8](https://github.com/Ionate-Technologies/ids-shortcuts/issues/8)
+- [x] Dataset licence, citation and size confirmed (`docs/data.md#licence--citation`). [#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9) · `docs/data.md`
+- [x] Literature pass on known CIC-IDS2017 / UNSW-NB15 flaws (both; first pass done, keep appending). [#13](https://github.com/Ionate-Technologies/ids-shortcuts/issues/13) · `docs/related_work.md`
 
-**Done when:** `run.py` produces dummy-baseline rows for synthetic *and* cicids2017 in every setup.
+**Done when:** `run.py` produces dummy-baseline rows for synthetic *and* cicids2017 in every setup. ✅ cicids2017 rows in `results/results.csv` (temporal is binary-only on CIC; see docs/data.md).
 
 ### Phase 2: Baselines ([milestone](https://github.com/Ionate-Technologies/ids-shortcuts/milestone/2))
-- [] **XGBoost** passes the conformance test; runs all setups × label modes; imbalance handling documented. [#1](https://github.com/Ionate-Technologies/ids-shortcuts/issues/1) · `models/xgb.py` (Chirag)
+- [ ] **XGBoost** passes the conformance test; runs all setups × label modes; imbalance handling documented. [#1](https://github.com/Ionate-Technologies/ids-shortcuts/issues/1) · `models/xgb.py` (Chirag)
 - [ ] **MLP** (torch, CPU-runnable): early stopping on val macro-F1, class weighting. [#2](https://github.com/Ionate-Technologies/ids-shortcuts/issues/2) · `models/mlp.py` (Chirag)
 - [ ] **HPO wrapper** (Optuna): same `n_trials` for every model, val only, best params in the results row. [#3](https://github.com/Ionate-Technologies/ids-shortcuts/issues/3) · `hpo.py` (Chirag)
 - [ ] XGBoost + MLP results on synthetic and CIC-IDS2017, 3 seeds, in `results/results.csv`
@@ -185,9 +185,10 @@ Real data (Devaansh):
 | Item | Owner | Status |
 |---|---|---|
 | Original vs corrected CIC-IDS2017 release | Devaansh | **Decided**: corrected (CNS2022); original as a later comparison row ([#7](https://github.com/Ionate-Technologies/ids-shortcuts/issues/7)) |
-| Dataset licence permits a private Kaggle Dataset copy | Devaansh | **Open**: [#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9) |
+| Dataset licences (no re-hosting; UNSW-NB15 is academic-only) | Devaansh | **Resolved**: no copies anywhere, Kaggle downloads from source. UNSW-NB15 OK: the study is open-source academic research ([#9](https://github.com/Ionate-Technologies/ids-shortcuts/issues/9)) |
 | Full CIC-IDS2017 (~2.8M flows) may be slow for SHAP / FT-Transformer | Both | Subsample for attribution; document it |
 | Multiclass `temporal` compares different class sets than `random` | Both | Report binary as the headline for temporal; log exclusions |
+| `shortcut_removal` re-creates 34,315 cross-split duplicates on CIC-IDS2017 | Devaansh | **Decided**: keep the rows identical to `random`; the gap is a lower bound (`docs/data.md#dedup-on-cic-ids2017`) |
 | GitHub Free private repo: no branch protection | Devaansh | Chirag has read access + fork PRs; only Devaansh can merge |
 
 ## 8. Where things live
