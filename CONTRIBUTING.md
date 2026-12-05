@@ -1,7 +1,7 @@
 # Contributing
 
 Two maintainers: **Devaansh** ([@DevaanshPathak](https://github.com/DevaanshPathak)) and
-**Chirag** ([@ChiraG-KalRa-IND](https://github.com/ChiraG-KalRa-IND)).
+**Chirag** ([@ChiragKalra14](https://github.com/ChiragKalra14)).
 What we're building and why: [docs/PRD.md](docs/PRD.md).
 
 ## Setup (3 commands)
