@@ -6,6 +6,8 @@ Closes #<!-- issue number -->
 
 ## How tested
 
+<!-- Fork PRs: CI runs when a maintainer comments /ok-to-test (re-needed after each push). -->
+
 - [ ] `uv run pytest` passes locally
 - [ ] `uv run ruff check . && uv run ruff format --check .`
 - [ ] For models: `tests/test_model_contract.py` runs against the new model (not skipped)
