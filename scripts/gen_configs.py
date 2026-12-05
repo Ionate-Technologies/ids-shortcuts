@@ -28,6 +28,12 @@ SETUPS = ("random", "temporal", "shortcut_removal")  # cross_dataset: phase 5
 LABEL_MODES = ("binary", "multiclass")
 SEEDS = (0, 1, 2)
 
+# Combinations that are meaningless and therefore not generated.
+# cicids2017 temporal multiclass: DoS/BruteForce exist only Tue-Wed, and every Thu-Fri
+# attack family is unseen in train, so BENIGN is the only class shared by train and
+# test (docs/data.md#temporal-split-on-cic-ids2017). Use binary for temporal.
+SKIP: set[tuple[str, str, str]] = {("cicids2017", "temporal", "multiclass")}
+
 # Default (pre-HPO) hyperparameters per model. HPO (issue #3) searches around these.
 MODEL_PARAMS: dict[str, dict] = {
     "dummy_majority": {},
@@ -60,6 +66,8 @@ def build_all() -> dict[Path, str]:
         for model, params in MODEL_PARAMS.items():
             for setup in SETUPS:
                 for mode in LABEL_MODES:
+                    if (dataset, setup, mode) in SKIP:
+                        continue
                     for seed in SEEDS:
                         raw = {
                             **base,
