@@ -49,7 +49,7 @@ MODEL_PARAMS: dict[str, dict] = {
         "hidden_sizes": [128, 64],
         "dropout": 0.2,
         "lr": 0.001,
-        "batch_size": 256,
+        "batch_size": 1024,
         "max_epochs": 50,
         "patience": 5,
     },
