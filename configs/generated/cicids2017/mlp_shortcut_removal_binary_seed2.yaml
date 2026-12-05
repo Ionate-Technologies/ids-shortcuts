@@ -1,6 +1,14 @@
 model:
   name: mlp
-  params: {}
+  params:
+    hidden_sizes:
+    - 128
+    - 64
+    dropout: 0.2
+    lr: 0.001
+    batch_size: 256
+    max_epochs: 50
+    patience: 5
 data:
   dataset: cicids2017
   setup: shortcut_removal
