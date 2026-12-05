@@ -1,4 +1,18 @@
-"""XGBoost baseline with balanced training sample weights."""
+"""XGBoost baseline with balanced training sample weights.
+
+Class imbalance is handled using balanced sample weights,
+calculated as n / (k * count_c), where n is the number of
+training samples, k is the number of observed training
+classes, and count_c is the sample count for class c.
+Weights are computed exclusively from training labels.
+
+Training uses a fixed number of boosting rounds
+(n_estimators) without early stopping. Validation data
+is used only to report macro F1 after training.
+
+A fixed n_jobs=4 is used to provide CPU parallelism
+while supporting reproducible experiments.
+"""
 
 from __future__ import annotations
 
@@ -6,10 +20,9 @@ from typing import ClassVar
 
 import numpy as np
 import pandas as pd
-
-from xgboost import XGBClassifier
 from sklearn.metrics import f1_score
 from sklearn.utils.class_weight import compute_sample_weight
+from xgboost import XGBClassifier
 
 from ids_shortcuts.models.base import BaseModel, FitInfo, TrainView
 from ids_shortcuts.models.registry import register
@@ -35,7 +48,7 @@ class XGBoostModel(BaseModel):
         params = dict(self.params)
 
         params["random_state"] = self.seed
-        params["n_jobs"] = 1
+        params["n_jobs"] = 4
         params["device"] = self.device
         params["tree_method"] = "hist"
 
@@ -54,7 +67,6 @@ class XGBoostModel(BaseModel):
             n_iterations = 0
 
         else:
-
             # 4. Set classification objective
             if n_classes == 2:
                 params["objective"] = "binary:logistic"
@@ -80,9 +92,7 @@ class XGBoostModel(BaseModel):
             )
 
             # 8. Get actual boosting rounds
-            n_iterations = (
-                self.model.get_booster().num_boosted_rounds()
-            )
+            n_iterations = self.model.get_booster().num_boosted_rounds()
 
         # 9. Calculate validation macro F1
         y_pred = self.predict(train.X_val)
@@ -112,9 +122,7 @@ class XGBoostModel(BaseModel):
         if self.model is None:
             probabilities[:, self.classes_[0]] = 1.0
         else:
-            probabilities[:, self.classes_] = (
-                self.model.predict_proba(X)
-            )
+            probabilities[:, self.classes_] = self.model.predict_proba(X)
 
         return probabilities
 
@@ -126,9 +134,7 @@ class XGBoostModel(BaseModel):
                 index=self.feature_names_,
             )
 
-        importance = self.model.get_booster().get_score(
-            importance_type="gain"
-        )
+        importance = self.model.get_booster().get_score(importance_type="gain")
 
         return pd.Series(
             importance,
