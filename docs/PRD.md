@@ -146,9 +146,9 @@ Real data (Devaansh):
 
 ### Phase 2: Baselines ([milestone](https://github.com/Ionate-Technologies/ids-shortcuts/milestone/2))
 - [x] **XGBoost** passes the conformance test; runs all setups × label modes; imbalance handling documented. [#1](https://github.com/Ionate-Technologies/ids-shortcuts/issues/1) · `models/xgb.py` (Chirag)
-- [ ] **MLP** (torch, CPU-runnable): early stopping on val macro-F1, class weighting. [#2](https://github.com/Ionate-Technologies/ids-shortcuts/issues/2) · `models/mlp.py` (Chirag)
+- [x] **MLP** (torch, CPU-runnable): early stopping on val macro-F1, class weighting. [#2](https://github.com/Ionate-Technologies/ids-shortcuts/issues/2) · `models/mlp.py` (Chirag)
 - [ ] **HPO wrapper** (Optuna): same `n_trials` for every model, val only, best params in the results row. [#3](https://github.com/Ionate-Technologies/ids-shortcuts/issues/3) · `hpo.py` (Chirag)
-- [ ] XGBoost + MLP results on synthetic and CIC-IDS2017, 3 seeds, in `results/results.csv`
+- [x] XGBoost + MLP results on synthetic and CIC-IDS2017, 3 seeds, in `results/results.csv`
 
 **Done when:** the gap table has XGBoost + MLP rows for all three setups on CIC-IDS2017.
 
