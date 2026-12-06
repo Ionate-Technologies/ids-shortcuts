@@ -48,7 +48,7 @@ MODEL_PARAMS: dict[str, dict] = {
     "mlp": {
         "hidden_sizes": [128, 64],
         "dropout": 0.2,
-        "lr": 0.001,
+        "lr": 0.003,
         "batch_size": 1024,
         "max_epochs": 50,
         "patience": 5,
