@@ -81,7 +81,7 @@ class MLPModel(BaseModel):
         # 2. Extract hyperparameters
         hidden_sizes = self.params.get("hidden_sizes", [128, 64])
         dropout = self.params.get("dropout", 0.2)
-        lr = self.params.get("lr", 0.001)
+        lr = self.params.get("lr", 0.003)
         batch_size = self.params.get("batch_size", 1024)
         max_epochs = self.params.get("max_epochs", 50)
         patience = self.params.get("patience", 5)
