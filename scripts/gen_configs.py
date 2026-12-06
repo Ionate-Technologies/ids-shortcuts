@@ -45,7 +45,14 @@ MODEL_PARAMS: dict[str, dict] = {
         "subsample": 0.8,
         "colsample_bytree": 0.8,
     },
-    "mlp": {},  # TODO(chirag): e.g. hidden sizes, dropout, lr, max_epochs, patience
+    "mlp": {
+        "hidden_sizes": [128, 64],
+        "dropout": 0.2,
+        "lr": 0.003,
+        "batch_size": 1024,
+        "max_epochs": 50,
+        "patience": 5,
+    },
     "cnn1d": {},  # TODO(devaansh)
     "ft_transformer": {},  # TODO(devaansh)
     "autoencoder": {},  # TODO(devaansh)
