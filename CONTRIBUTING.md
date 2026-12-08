@@ -87,6 +87,79 @@ uv run python scripts/make_results_table.py --results results/local/results.csv 
    extra isn't installed, the registry records the module as unavailable instead of crashing.
    The CI `models` job installs every extra and fails if any model module can't import.
 
+
+## Hyperparameter Optimization (HPO)
+
+HPO uses Optuna to select model hyperparameters based on
+validation macro-F1.
+
+### Adding HPO support to a model
+
+Each model defines a `search_space(trial)` classmethod
+alongside its implementation.
+
+Example:
+
+```python
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from optuna.trial import Trial
+
+@classmethod
+def search_space(cls, trial: Trial) -> dict:
+    return {
+        "n_estimators": trial.suggest_int(
+            "n_estimators", 40, 160, step=40
+        ),
+        "max_depth": trial.suggest_int(
+            "max_depth", 3, 8
+        ),
+        "learning_rate": trial.suggest_float(
+            "learning_rate", 0.01, 0.3, log=True
+        ),
+    }
+```
+
+### Rules
+
+- Each model owns its search space.
+- The shared HPO module handles optimization.
+- The objective is validation macro-F1 only.
+- Test data must never be used during HPO.
+- All models use the same configured trial and time budget.
+- A seeded Optuna sampler supports reproducibility.
+- The runner refits the model with the selected parameters.
+- Selected parameters are recorded in `best_params`.
+- `n_trials: 0` disables HPO.
+
+### Running HPO
+
+Install dependencies:
+
+```bash
+uv sync --extra hpo --extra xgb
+```
+
+Configure the HPO section:
+
+```yaml
+hpo:
+  n_trials: 2
+  metric: macro_f1
+  timeout_min: 2
+```
+
+Run an experiment with a YAML configuration:
+
+```bash
+uv run python run.py -c configs/hpo_smoke_xgb.yaml
+```
+
+Use a separate configuration when experimenting with HPO,
+rather than modifying the default generated configurations.
+
 ## Adding an attribution method
 
 See [`src/ids_shortcuts/eval/attribution/README.md`](src/ids_shortcuts/eval/attribution/README.md).
