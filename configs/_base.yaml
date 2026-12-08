@@ -5,7 +5,7 @@ data:
   val_frac: 0.1
   drop_features: null
 hpo:
-  n_trials: 20
+  n_trials: 0
   metric: macro_f1
   timeout_min: 60
 eval:

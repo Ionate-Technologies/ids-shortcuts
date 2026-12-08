@@ -16,7 +16,10 @@ while supporting reproducible experiments.
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
+
+if TYPE_CHECKING:
+    from optuna.trial import Trial
 
 import numpy as np
 import pandas as pd
@@ -38,6 +41,16 @@ class XGBoostModel(BaseModel):
         "n_estimators": 20,
         "max_depth": 3,
     }
+
+    @classmethod
+    def search_space(cls, trial: Trial) -> dict:
+        return {
+            "n_estimators": trial.suggest_int("n_estimators", 40, 160, step=40),
+            "max_depth": trial.suggest_int("max_depth", 3, 8),
+            "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.3, log=True),
+            "subsample": trial.suggest_float("subsample", 0.6, 1.0),
+            "colsample_bytree": trial.suggest_float("colsample_bytree", 0.6, 1.0),
+        }
 
     def fit(self, train: TrainView) -> FitInfo:
 

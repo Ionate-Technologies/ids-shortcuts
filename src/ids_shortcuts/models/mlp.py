@@ -23,7 +23,10 @@ from __future__ import annotations
 
 from copy import deepcopy
 from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
+
+if TYPE_CHECKING:
+    from optuna.trial import Trial
 
 import numpy as np
 import pandas as pd
@@ -72,6 +75,17 @@ class MLPModel(BaseModel):
         "max_epochs": 5,
         "patience": 2,
     }
+
+    @classmethod
+    def search_space(cls, trial: Trial) -> dict:
+        hidden_width = trial.suggest_categorical("hidden_width", [64, 128, 256])
+
+        return {
+            "hidden_sizes": [hidden_width, hidden_width // 2],
+            "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),
+            "dropout": trial.suggest_float("dropout", 0.0, 0.4, step=0.1),
+            "batch_size": trial.suggest_categorical("batch_size", [64, 128, 256, 512]),
+        }
 
     def fit(self, train: TrainView) -> FitInfo:
 
