@@ -57,7 +57,30 @@ def run_experiment(
     )
     bundle, _pre = apply_preprocessing(bundle)
 
-    model = get_model(cfg.model.name)(params=cfg.model.params, seed=cfg.seed, device=device)
+    model_cls = get_model(cfg.model.name)
+    model_params = dict(cfg.model.params)
+    best_params: dict = {}
+    if cfg.hpo.n_trials > 0:
+        from ids_shortcuts.hpo import optimize_hyperparameters  # optuna is an optional extra
+
+        search_space = getattr(model_cls, "search_space", None)
+        if not callable(search_space):
+            raise ValueError(f"model {cfg.model.name!r} has no search_space(trial) classmethod")
+        # Tuned on train/val only; the test split is never passed in.
+        best_params = optimize_hyperparameters(
+            model_cls=model_cls,
+            search_space=search_space,
+            train=bundle.train_view(),
+            base_params=model_params,
+            n_trials=cfg.hpo.n_trials,
+            timeout_min=cfg.hpo.timeout_min,
+            seed=cfg.seed,
+            device=device,
+        )
+        model_params = best_params
+        set_seeds(cfg.seed)  # final refit starts from the same RNG state as an untuned run
+
+    model = model_cls(params=model_params, seed=cfg.seed, device=device)
     with timed() as t_fit:
         fit_info = model.fit(bundle.train_view())
     with timed() as t_pred:
@@ -108,7 +131,7 @@ def run_experiment(
         "git_sha": sha,
         "git_dirty": dirty,
         "config_hash": chash,
-        "best_params": fit_info.extra.get("best_params", {}),
+        "best_params": best_params,
     }
     append_row(out_root / "results.csv", row)
 

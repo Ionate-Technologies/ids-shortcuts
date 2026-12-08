@@ -36,8 +36,8 @@ class DataCfg(_Strict):
 
 
 class HpoCfg(_Strict):
-    # Same budget for every model. Unused until the HPO wrapper lands (issue #3).
-    n_trials: int = Field(20, ge=0)
+    # Same HPO budget for every model. Disabled by default.
+    n_trials: int = Field(0, ge=0)
     metric: Literal["macro_f1"] = "macro_f1"
     timeout_min: float = Field(60, gt=0)
 
