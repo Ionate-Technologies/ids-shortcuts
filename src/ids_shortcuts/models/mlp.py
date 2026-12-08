@@ -82,9 +82,10 @@ class MLPModel(BaseModel):
 
         return {
             "hidden_sizes": [hidden_width, hidden_width // 2],
-            "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),
+            "lr": trial.suggest_float("lr", 3e-4, 1e-2, log=True),
             "dropout": trial.suggest_float("dropout", 0.0, 0.4, step=0.1),
-            "batch_size": trial.suggest_categorical("batch_size", [64, 128, 256, 512]),
+            # >=512: smaller batches make one CIC-IDS2017 trial take hours on CPU
+            "batch_size": trial.suggest_categorical("batch_size", [512, 1024, 2048]),
         }
 
     def fit(self, train: TrainView) -> FitInfo:

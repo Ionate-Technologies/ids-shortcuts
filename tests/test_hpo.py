@@ -7,7 +7,6 @@ import pytest
 from sklearn.datasets import make_classification
 
 from ids_shortcuts.models.base import TrainView
-from ids_shortcuts.models.hpo import optimize_hyperparameters
 
 
 @pytest.fixture
@@ -41,6 +40,7 @@ def hpo_components():
     pytest.importorskip("optuna")
     pytest.importorskip("xgboost")
 
+    from ids_shortcuts.hpo import optimize_hyperparameters
     from ids_shortcuts.models.xgb import XGBoostModel
 
     return optimize_hyperparameters, XGBoostModel
@@ -143,8 +143,8 @@ def test_runner_hpo_integration(tmp_path, monkeypatch):
     pytest.importorskip("optuna")
     pytest.importorskip("xgboost")
 
+    from ids_shortcuts import hpo
     from ids_shortcuts.config import load_config
-    from ids_shortcuts.models import hpo
     from ids_shortcuts.models.base import TrainView
     from ids_shortcuts.runner import run_experiment
 
@@ -182,3 +182,18 @@ def test_runner_hpo_integration(tmp_path, monkeypatch):
     assert row["best_params"]
     assert "n_estimators" in row["best_params"]
     assert "macro_f1" in row
+
+
+def test_hpo_runs_on_model_with_empty_search_space(synthetic_view):
+    pytest.importorskip("optuna")
+    from ids_shortcuts.hpo import optimize_hyperparameters
+    from ids_shortcuts.models.dummy import MajorityModel
+
+    result = optimize_hyperparameters(
+        model_cls=MajorityModel,
+        search_space=MajorityModel.search_space,
+        train=synthetic_view,
+        n_trials=2,
+        seed=0,
+    )
+    assert result == {}
