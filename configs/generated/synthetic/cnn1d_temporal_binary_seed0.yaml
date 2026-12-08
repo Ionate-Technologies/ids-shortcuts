@@ -1,6 +1,16 @@
 model:
   name: cnn1d
-  params: {}
+  params:
+    channels:
+    - 32
+    - 64
+    kernel_size: 3
+    hidden_size: 128
+    dropout: 0.2
+    lr: 0.003
+    batch_size: 1024
+    max_epochs: 50
+    patience: 5
 data:
   dataset: synthetic
   setup: temporal

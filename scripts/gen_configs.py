@@ -53,7 +53,16 @@ MODEL_PARAMS: dict[str, dict] = {
         "max_epochs": 50,
         "patience": 5,
     },
-    "cnn1d": {},  # TODO(devaansh)
+    "cnn1d": {
+        "channels": [32, 64],
+        "kernel_size": 3,
+        "hidden_size": 128,
+        "dropout": 0.2,
+        "lr": 0.003,
+        "batch_size": 1024,
+        "max_epochs": 50,
+        "patience": 5,
+    },
     "ft_transformer": {},  # TODO(devaansh)
     "autoencoder": {},  # TODO(devaansh)
 }
