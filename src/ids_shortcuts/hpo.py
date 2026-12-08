@@ -1,7 +1,14 @@
-"""Validation-only hyperparameter optimization with Optuna."""
+"""Validation-only hyperparameter optimisation with Optuna.
+
+Every model gets the same budget (``hpo.n_trials`` / ``hpo.timeout_min`` from the config).
+Trials fit on ``TrainView`` train rows and are scored by macro-F1 on its validation rows;
+the test split is never passed in. Models declare their space in a ``search_space(trial)``
+classmethod next to their implementation (see CONTRIBUTING.md).
+"""
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Callable
 from typing import Any
 
@@ -24,8 +31,10 @@ def optimize_hyperparameters(
     seed: int = 0,
     device: str = "cpu",
 ) -> dict[str, Any]:
-    """Return the best parameters using validation macro-F1."""
+    """Return ``base_params`` updated with the best trial's values (validation macro-F1).
 
+    ``n_trials == 0`` returns ``base_params`` unchanged without running a study.
+    """
     params = dict(base_params or {})
 
     if n_trials < 0:
@@ -63,6 +72,7 @@ def optimize_hyperparameters(
             )
         )
 
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
     sampler = optuna.samplers.TPESampler(seed=seed)
 
     study = optuna.create_study(
@@ -81,5 +91,11 @@ def optimize_hyperparameters(
 
     if not completed:
         raise RuntimeError("HPO finished without a successful trial")
+    if len(completed) < n_trials:
+        # timeout hit: this model got fewer trials than the shared budget
+        warnings.warn(
+            f"HPO completed {len(completed)}/{n_trials} trials before timeout_min={timeout_min}",
+            stacklevel=2,
+        )
 
     return dict(study.best_trial.user_attrs["resolved_params"])

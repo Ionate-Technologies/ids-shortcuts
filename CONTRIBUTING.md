@@ -151,14 +151,17 @@ hpo:
   timeout_min: 2
 ```
 
-Run an experiment with a YAML configuration:
+Generated configs ship with `n_trials: 0` (HPO off). To try HPO, copy a generated config
+outside `configs/generated/` (for example to `results/local/`, which is gitignored), set
+`hpo.n_trials`, and run it:
 
 ```bash
-uv run python run.py -c configs/hpo_smoke_xgb.yaml
+uv run python run.py -c results/local/xgb_hpo_smoke.yaml --output-dir results/local
 ```
 
-Use a separate configuration when experimenting with HPO,
-rather than modifying the default generated configurations.
+The tuned values land in the `best_params` column of the results row. If `timeout_min` runs
+out before `n_trials` finish, the runner warns, because that model got a smaller budget.
+Models with nothing to tune (the dummies) return `{}` from `search_space`.
 
 ## Adding an attribution method
 

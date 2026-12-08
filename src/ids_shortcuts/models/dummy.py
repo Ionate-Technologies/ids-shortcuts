@@ -12,6 +12,11 @@ from ids_shortcuts.models.registry import register
 
 
 class _PriorModel(BaseModel):
+    @classmethod
+    def search_space(cls, trial) -> dict:
+        """Nothing to tune. Trials still run, so dummies spend the same HPO budget."""
+        return {}
+
     def fit(self, train: TrainView) -> FitInfo:
         self._remember(train)
         counts = np.bincount(train.y_train.to_numpy(), minlength=train.n_classes)
