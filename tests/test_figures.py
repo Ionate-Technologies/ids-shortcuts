@@ -41,6 +41,24 @@ def _fake_attribution(path: Path) -> None:
     pd.DataFrame(rows).to_csv(path, index=False)
 
 
+def _fake_probes(path: Path) -> None:
+    rows = [
+        {
+            "model": "probe",
+            "dataset": "synthetic",
+            "setup": setup,
+            "label_mode": "binary",
+            "feature": f,
+            "importance": imp,
+            "method": "single_feature_probe",
+            "class_name": "__all__",
+        }
+        for setup in ("random", "temporal")
+        for f, imp in (("Init_Win_bytes_forward", 0.8), ("Flow Duration", 0.5))
+    ]
+    pd.DataFrame(rows).to_csv(path, index=False)
+
+
 def _fake_counterfactual(path: Path) -> None:
     rows = []
     for model in ("xgb", "mlp"):
@@ -67,6 +85,7 @@ def test_make_figures_on_synthetic_results(figures, tmp_path):
     attr.mkdir()
     _fake_counterfactual(attr / "counterfactual.csv")
     _fake_attribution(attr / "permutation.csv")
+    _fake_probes(attr / "probes.csv")
     out = tmp_path / "figures"
 
     figures.main(
@@ -82,6 +101,7 @@ def test_make_figures_on_synthetic_results(figures, tmp_path):
         "gap_fpr_at_recall_synthetic_binary",
         "counterfactual_synthetic",
         "top_permutation_synthetic",
+        "top_single_feature_probe_synthetic",
     ):
         assert {f"{stem}.png", f"{stem}.svg"} <= names, stem
 
