@@ -2,6 +2,7 @@
 
 | dataset | label_mode | model | random | temporal | shortcut_removal | gap_temporal | gap_shortcut_removal |
 |---|---|---|---|---|---|---|---|
+| cicids2017 | binary | autoencoder | 0.894 ± 0.006 (n=3) | 0.956 ± 0.002 (n=3) | 0.869 ± 0.014 (n=3) | -0.0621 | 0.0246 |
 | cicids2017 | binary | cnn1d | 1.000 ± 0.000 (n=3) | 0.596 ± 0.016 (n=3) | 1.000 ± 0.000 (n=3) | 0.4038 | 0.0001 |
 | cicids2017 | binary | dummy_majority | 0.432 ± 0.000 (n=3) | 0.390 ± 0.000 (n=3) | 0.432 ± 0.000 (n=3) | 0.0411 | 0.0 |
 | cicids2017 | binary | dummy_stratified | 0.500 ± 0.001 (n=3) | 0.472 ± 0.000 (n=3) | 0.500 ± 0.001 (n=3) | 0.0276 | 0.0 |
