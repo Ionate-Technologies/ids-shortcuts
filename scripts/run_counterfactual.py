@@ -41,7 +41,7 @@ def main(
     out: Path = typer.Option(Path("results/attribution/counterfactual.csv")),
     max_rows: int | None = typer.Option(None, help="Seeded test-set subsample per run"),
     n_repeats: int = typer.Option(3),
-    device: str = typer.Option("auto", help="Used only when a model has to be refit"),
+    device: str = typer.Option("auto", help="auto | cpu | cuda, for refits and loaded models"),
     skip_done: bool = typer.Option(True, help="Skip run_ids already in --out"),
 ) -> None:
     dirs: list[Path] = []
@@ -77,6 +77,7 @@ def main(
             model_cls = get_model(cfg.model.name)
             if (run_dir / "model").exists():
                 model, source = model_cls.load(run_dir / "model"), "loaded"
+                _move_to_device(model, device)
             else:
                 params = _logged_params(run_dir) or dict(cfg.model.params)
                 model = model_cls(params=params, seed=cfg.seed, device=device)
@@ -118,6 +119,14 @@ def main(
             f"joint flip rate {', '.join(f'{p}={v:.3f}' for p, v in joint.items())}; "
             f"{t['seconds']:.0f}s"
         )
+
+
+def _move_to_device(model, device: str) -> None:
+    """Torch models load onto CPU; move them to ``device`` so --device cuda takes effect."""
+    net = getattr(model, "net", None)
+    if net is not None and device != "cpu":
+        model.device = device
+        net.to(device)
 
 
 def _metrics_row(run_dir: Path) -> dict:
