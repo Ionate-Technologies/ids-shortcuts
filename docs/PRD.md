@@ -153,8 +153,8 @@ Real data (Devaansh):
 **Done when:** the gap table has XGBoost + MLP rows for all three setups on CIC-IDS2017.
 
 ### Phase 3: Deep models ([milestone](https://github.com/Ionate-Technologies/ids-shortcuts/milestone/3))
-- [ ] **1D-CNN**. [#10](https://github.com/Ionate-Technologies/ids-shortcuts/issues/10) · `models/cnn1d.py` (Devaansh, Chirag assisting)
-- [ ] **FT-Transformer**. [#11](https://github.com/Ionate-Technologies/ids-shortcuts/issues/11) · `models/ft_transformer.py` (Devaansh, Chirag assisting)
+- [x] **1D-CNN**. [#10](https://github.com/Ionate-Technologies/ids-shortcuts/issues/10) · `models/cnn1d.py` (Devaansh, Chirag assisting)
+- [x] **FT-Transformer**. [#11](https://github.com/Ionate-Technologies/ids-shortcuts/issues/11) · `models/ft_transformer.py` (Devaansh, Chirag assisting)
 - [ ] **Autoencoder**, benign-only, threshold chosen on val. [#12](https://github.com/Ionate-Technologies/ids-shortcuts/issues/12) · `models/autoencoder.py` (Devaansh, Chirag assisting)
 - [ ] Deep-model runs on Kaggle 2×T4 with GPU-hours logged (`scripts/kaggle/README.md`)
 
