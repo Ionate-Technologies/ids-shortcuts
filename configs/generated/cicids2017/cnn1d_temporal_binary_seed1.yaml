@@ -11,6 +11,7 @@ model:
     batch_size: 1024
     max_epochs: 50
     patience: 5
+    amp: true
 data:
   dataset: cicids2017
   setup: temporal
