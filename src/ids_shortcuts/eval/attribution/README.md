@@ -1,12 +1,12 @@
-# `eval/attribution/`: owner: Chirag
+# `eval/attribution/`
 
-This package is empty on purpose. It's where the phase-4 attribution work goes.
+The phase-4 attribution methods. Owners: Chirag (#4, #5), Devaansh (#6).
 
 | Issue | Module to add | What it returns |
 |---|---|---|
 | #4 Permutation importance + SHAP | `permutation.py`, `shap_attr.py` | importance per feature (global; SHAP also per class) |
 | #5 Single-feature probes | `probes.py` | macro-F1 of a depth-limited tree trained on each feature alone |
-| #6 Counterfactual shortcut tests | `counterfactual.py` | prediction flip rate when only shortcut features are perturbed |
+| #6 Counterfactual shortcut tests | `counterfactual.py` (done) | prediction flip rate when only shortcut features are perturbed. Run it with `scripts/run_counterfactual.py` |
 
 ## Contract
 
