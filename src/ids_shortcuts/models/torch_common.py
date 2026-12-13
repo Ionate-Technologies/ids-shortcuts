@@ -6,7 +6,12 @@ subclass only sets ``DEFAULTS``, builds its network in ``build_network`` and dec
 
 - class-weighted cross-entropy, weights ``n / (k * count_c)`` from train labels only
   (``k`` = classes present in train; absent classes get weight 0)
-- Adam, shuffled mini-batches from a seeded generator
+- Adam (subclasses may override ``make_optimizer``), shuffled mini-batches from a seeded generator
+- the training set is moved to the device once and batches are sliced from a seeded
+  permutation (same order as a shuffled ``DataLoader`` with that generator, without its
+  per-row collation cost, which dominated GPU epochs)
+- on CUDA, forward passes run under bfloat16 autocast (``amp``, default on); CPU runs stay
+  float32
 - early stopping on validation macro-F1 with ``patience``; best weights restored
 
 CPU runs are bit-for-bit deterministic for a fixed seed. CUDA runs may differ slightly
@@ -25,7 +30,6 @@ import pandas as pd
 import torch
 from sklearn.metrics import f1_score
 from torch import nn
-from torch.utils.data import DataLoader, TensorDataset
 
 from ids_shortcuts.models.base import BaseModel, FitInfo, TrainView
 
@@ -34,6 +38,7 @@ TRAINING_DEFAULTS: dict = {
     "batch_size": 1024,
     "max_epochs": 50,
     "patience": 5,
+    "amp": True,
 }
 
 
@@ -50,10 +55,21 @@ def _to_tensor(X: pd.DataFrame) -> torch.Tensor:
     return torch.tensor(X.to_numpy(dtype=np.float32), dtype=torch.float32)
 
 
+def _autocast(device: str, enabled: bool):
+    """bfloat16 autocast on CUDA when enabled; a no-op context otherwise."""
+    on_cuda = str(device).startswith("cuda")
+    return torch.autocast(
+        device_type="cuda" if on_cuda else "cpu", dtype=torch.bfloat16, enabled=enabled and on_cuda
+    )
+
+
 @torch.no_grad()
-def batched_logits(net: nn.Module, X: torch.Tensor, batch_size: int, device: str) -> torch.Tensor:
+def batched_logits(
+    net: nn.Module, X: torch.Tensor, batch_size: int, device: str, amp: bool = False
+) -> torch.Tensor:
     net.eval()
-    out = [net(xb.to(device)).cpu() for xb in X.split(batch_size)]
+    with _autocast(device, amp):
+        out = [net(xb.to(device)).float().cpu() for xb in X.split(batch_size)]
     return torch.cat(out)
 
 
@@ -70,6 +86,10 @@ class TorchClassifier(BaseModel):
     @abstractmethod
     def build_network(self, n_features: int, n_classes: int) -> nn.Module: ...
 
+    def make_optimizer(self, net: nn.Module, hp: dict) -> torch.optim.Optimizer:
+        """Adam by default; override for a different optimizer (e.g. AdamW)."""
+        return torch.optim.Adam(net.parameters(), lr=hp["lr"])
+
     def fit(self, train: TrainView) -> FitInfo:
         self._remember(train)
         hp = self.hp
@@ -77,8 +97,9 @@ class TorchClassifier(BaseModel):
             raise ValueError("max_epochs and patience must be positive")
 
         torch.manual_seed(self.seed)
-        X_train, X_val = _to_tensor(train.X_train), _to_tensor(train.X_val)
-        y_train = torch.tensor(train.y_train.to_numpy(), dtype=torch.long)
+        X_train = _to_tensor(train.X_train).to(self.device)
+        y_train = torch.tensor(train.y_train.to_numpy(), dtype=torch.long, device=self.device)
+        X_val = _to_tensor(train.X_val)
         y_val = train.y_val.to_numpy()
         val_labels = np.unique(y_val)
 
@@ -87,28 +108,25 @@ class TorchClassifier(BaseModel):
 
         generator = torch.Generator()
         generator.manual_seed(self.seed)
-        loader = DataLoader(
-            TensorDataset(X_train, y_train),
-            batch_size=hp["batch_size"],
-            shuffle=True,
-            generator=generator,
-        )
+        n_train, batch_size, amp = len(X_train), int(hp["batch_size"]), bool(hp["amp"])
 
         self.net = self.build_network(X_train.shape[1], train.n_classes).to(self.device)
-        optimizer = torch.optim.Adam(self.net.parameters(), lr=hp["lr"])
+        optimizer = self.make_optimizer(self.net, hp)
 
         best_score, best_state, best_epoch, stale = -1.0, None, 0, 0
         epochs_run = 0
         for epoch in range(1, hp["max_epochs"] + 1):
             epochs_run = epoch
             self.net.train()
-            for xb, yb in loader:
+            perm = torch.randperm(n_train, generator=generator).to(self.device)
+            for idx in perm.split(batch_size):
                 optimizer.zero_grad()
-                loss = criterion(self.net(xb.to(self.device)), yb.to(self.device))
+                with _autocast(self.device, amp):
+                    loss = criterion(self.net(X_train[idx]), y_train[idx])
                 loss.backward()
                 optimizer.step()
 
-            y_pred = batched_logits(self.net, X_val, hp["batch_size"], self.device).argmax(1)
+            y_pred = batched_logits(self.net, X_val, batch_size, self.device, amp).argmax(1)
             score = f1_score(
                 y_val, y_pred.numpy(), labels=val_labels, average="macro", zero_division=0
             )
@@ -135,7 +153,10 @@ class TorchClassifier(BaseModel):
     def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
         if len(X) == 0:
             return np.empty((0, self.n_classes_), dtype=np.float32)
-        logits = batched_logits(self.net, _to_tensor(X), self.hp["batch_size"], self.device)
+        hp = self.hp
+        logits = batched_logits(
+            self.net, _to_tensor(X), hp["batch_size"], self.device, bool(hp["amp"])
+        )
         return torch.softmax(logits, dim=1).numpy()
 
     def save(self, path: Path) -> None:
