@@ -235,6 +235,42 @@ def top_attribution_figure(attr: pd.DataFrame, dataset: str, method: str, k: int
     return fig
 
 
+def probe_figure(attr: pd.DataFrame, dataset: str, k: int = 10):
+    """Single-feature probes (#5): how far one feature alone gets, per split (binary)."""
+    sub = attr[(attr["method"] == "single_feature_probe") & (attr["class_name"] == "__all__")]
+    if "dataset" in sub:
+        sub = sub[sub["dataset"] == dataset]
+    if "label_mode" in sub and (sub["label_mode"] == "binary").any():
+        sub = sub[sub["label_mode"] == "binary"]
+    setups = [s for s in SETUPS if s in set(sub.get("setup", pd.Series(["random"])))]
+    if sub.empty or not setups:
+        return None
+    fig, axes = plt.subplots(1, len(setups), figsize=(3.4 * len(setups), 0.3 * k + 1.5))
+    axes = np.atleast_1d(axes)
+    for ax, setup in zip(axes, setups, strict=True):
+        part = sub[sub["setup"] == setup] if "setup" in sub else sub
+        top = part.groupby("feature")["importance"].mean().nlargest(k)[::-1]
+        ax.barh(
+            range(len(top)),
+            top.to_numpy(),
+            color=["#E69F00" if f in SHORTCUT_CANDIDATES else "#999999" for f in top.index],
+            edgecolor="black",
+            linewidth=0.5,
+        )
+        ax.set_yticks(range(len(top)), top.index, fontsize=8)
+        ax.set_xlim(0, 1)
+        ax.set_xlabel("macro-F1 of a depth-3 tree on this feature alone", fontsize=7)
+        ax.set_title(f"{setup} split", fontsize=9)
+        ax.grid(axis="x", alpha=0.3)
+        ax.grid(axis="y", visible=False)
+    fig.suptitle(
+        f"{DATASET_LABEL.get(dataset, dataset)}: single-feature probes, top {k} "
+        f"(orange = shortcut candidate)",
+        fontsize=10,
+    )
+    return fig
+
+
 @app.command()
 def main(
     dataset: str = typer.Option("cicids2017"),
@@ -266,7 +302,10 @@ def main(
             typer.echo(f"skipped {path.name}: needs columns {sorted(needed)}")
             continue
         for method in sorted(attr["method"].unique()):
-            fig = top_attribution_figure(attr, dataset, method)
+            if method == "single_feature_probe":
+                fig = probe_figure(attr, dataset)
+            else:
+                fig = top_attribution_figure(attr, dataset, method)
             if fig is not None:
                 written += _save(fig, out_dir, f"top_{method}_{dataset}")
 

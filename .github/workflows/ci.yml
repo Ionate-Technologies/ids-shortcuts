@@ -69,4 +69,4 @@ jobs:
           enable-cache: true
           python-version: "3.11"
       - run: uv sync --extra dev --extra xgb --extra torch --extra attr --extra hpo --locked
-      - run: uv run pytest tests/test_model_contract.py tests/test_registry.py tests/test_counterfactual.py -v
+      - run: uv run pytest tests/test_model_contract.py tests/test_registry.py tests/test_counterfactual.py tests/test_attribution.py -v
