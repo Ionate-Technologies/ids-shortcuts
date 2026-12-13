@@ -161,8 +161,8 @@ Real data (Devaansh):
 ### Phase 4: Attribution & analysis ([milestone](https://github.com/Ionate-Technologies/ids-shortcuts/milestone/4))
 - [ ] **Permutation importance + SHAP**: must recover the planted shortcut on synthetic data. [#4](https://github.com/Ionate-Technologies/ids-shortcuts/issues/4) · `eval/attribution/` (Chirag)
 - [ ] **Single-feature probes**: depth-limited tree per feature, per-feature macro-F1. [#5](https://github.com/Ionate-Technologies/ids-shortcuts/issues/5) · `eval/attribution/probes.py` (Chirag)
-- [ ] **Counterfactual shortcut tests**: flip rate when only shortcut features change. [#6](https://github.com/Ionate-Technologies/ids-shortcuts/issues/6) · `eval/attribution/counterfactual.py` (Chirag)
-- [ ] Figures in `results/figures/` for the gap table and top attributions per model
+- [x] **Counterfactual shortcut tests**: flip rate when only shortcut features change. [#6](https://github.com/Ionate-Technologies/ids-shortcuts/issues/6) · `eval/attribution/counterfactual.py` (Devaansh)
+- [ ] Figures in `results/figures/` for the gap table and top attributions per model (gap + counterfactual figures done, #32; top attributions render once #4/#5 land)
 
 ### Phase 5: Cross-dataset (stretch) ([milestone](https://github.com/Ionate-Technologies/ids-shortcuts/milestone/5))
 - [ ] UNSW-NB15 loader (`data/unswnb15.py`)
