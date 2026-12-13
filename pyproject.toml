@@ -24,6 +24,7 @@ xgb = ["xgboost>=2.0"]
 torch = ["torch>=2.2"]
 attr = ["shap>=0.45"]
 hpo = ["optuna>=3.6"]
+figures = ["matplotlib>=3.8"]
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",

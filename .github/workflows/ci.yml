@@ -42,7 +42,7 @@ jobs:
         with:
           enable-cache: true
           python-version: "3.11"
-      - run: uv sync --extra dev --locked
+      - run: uv sync --extra dev --extra figures --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run python scripts/gen_configs.py --check
