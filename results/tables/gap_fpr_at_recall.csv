@@ -1,4 +1,5 @@
 dataset,label_mode,model,random,temporal,shortcut_removal,gap_temporal,gap_shortcut_removal
+cicids2017,binary,autoencoder,0.100 ± 0.013 (n=3),0.041 ± 0.003 (n=3),0.147 ± 0.025 (n=3),0.0592,-0.0473
 cicids2017,binary,cnn1d,0.000 ± 0.000 (n=3),1.000 ± 0.000 (n=3),0.000 ± 0.000 (n=3),-1.0,-0.0
 cicids2017,binary,dummy_majority,1.000 ± 0.000 (n=3),1.000 ± 0.000 (n=3),1.000 ± 0.000 (n=3),0.0,0.0
 cicids2017,binary,dummy_stratified,1.000 ± 0.000 (n=3),1.000 ± 0.000 (n=3),1.000 ± 0.000 (n=3),0.0,0.0
