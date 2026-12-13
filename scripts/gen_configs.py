@@ -34,6 +34,10 @@ SEEDS = (0, 1, 2)
 # test (docs/data.md#temporal-split-on-cic-ids2017). Use binary for temporal.
 SKIP: set[tuple[str, str, str]] = {("cicids2017", "temporal", "multiclass")}
 
+# Models restricted to some label modes. The benign-only autoencoder is an anomaly detector:
+# it can't tell attack types apart, so multiclass runs would not mean anything.
+MODEL_LABEL_MODES: dict[str, tuple[str, ...]] = {"autoencoder": ("binary",)}
+
 # Default (pre-HPO) hyperparameters per model. HPO (issue #3) searches around these.
 MODEL_PARAMS: dict[str, dict] = {
     "dummy_majority": {},
@@ -78,7 +82,15 @@ MODEL_PARAMS: dict[str, dict] = {
         "patience": 5,
         "amp": True,
     },
-    "autoencoder": {},  # TODO(devaansh)
+    "autoencoder": {
+        "hidden_sizes": [64, 16],
+        "dropout": 0.0,
+        "lr": 0.001,
+        "batch_size": 1024,
+        "max_epochs": 50,
+        "patience": 5,
+        "amp": True,
+    },
 }
 
 
@@ -88,7 +100,7 @@ def build_all() -> dict[Path, str]:
     for dataset in DATASETS:
         for model, params in MODEL_PARAMS.items():
             for setup in SETUPS:
-                for mode in LABEL_MODES:
+                for mode in MODEL_LABEL_MODES.get(model, LABEL_MODES):
                     if (dataset, setup, mode) in SKIP:
                         continue
                     for seed in SEEDS:
