@@ -1,6 +1,18 @@
 model:
   name: ft_transformer
-  params: {}
+  params:
+    d_token: 64
+    n_blocks: 3
+    n_heads: 8
+    ffn_factor: 1.3333
+    attention_dropout: 0.2
+    ffn_dropout: 0.1
+    lr: 0.001
+    weight_decay: 1.0e-05
+    batch_size: 1024
+    max_epochs: 50
+    patience: 5
+    amp: true
 data:
   dataset: synthetic
   setup: temporal

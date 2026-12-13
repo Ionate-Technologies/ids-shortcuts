@@ -62,8 +62,22 @@ MODEL_PARAMS: dict[str, dict] = {
         "batch_size": 1024,
         "max_epochs": 50,
         "patience": 5,
+        "amp": True,
     },
-    "ft_transformer": {},  # TODO(devaansh)
+    "ft_transformer": {
+        "d_token": 64,
+        "n_blocks": 3,
+        "n_heads": 8,
+        "ffn_factor": 1.3333,
+        "attention_dropout": 0.2,
+        "ffn_dropout": 0.1,
+        "lr": 0.001,
+        "weight_decay": 1.0e-5,
+        "batch_size": 1024,
+        "max_epochs": 50,
+        "patience": 5,
+        "amp": True,
+    },
     "autoencoder": {},  # TODO(devaansh)
 }
 
