@@ -199,18 +199,24 @@ def counterfactual_figure(cf: pd.DataFrame, dataset: str, perturbation: str = "s
     return fig
 
 
-def top_attribution_figure(attr: pd.DataFrame, dataset: str, method: str, k: int = 10):
+def top_attribution_figure(
+    attr: pd.DataFrame, dataset: str, method: str, k: int = 10, setup: str = "random"
+):
     sub = attr[attr["method"] == method]
     if "dataset" in sub:
         sub = sub[sub["dataset"] == dataset]
     if "class_name" in sub:
         sub = sub[sub["class_name"] == "__all__"]
     if "setup" in sub:
-        sub = sub[sub["setup"] == "random"]
+        sub = sub[sub["setup"] == setup]
+    if "label_mode" in sub and (sub["label_mode"] == "binary").any():
+        sub = sub[sub["label_mode"] == "binary"]
     models = [m for m in MODEL_ORDER if m in set(sub["model"])]
     if not models:
         return None
-    fig, axes = plt.subplots(1, len(models), figsize=(3.2 * len(models), 0.3 * k + 1.5))
+    fig, axes = plt.subplots(
+        1, len(models), figsize=(3.9 * len(models), 0.3 * k + 1.6), layout="constrained"
+    )
     axes = np.atleast_1d(axes)
     for ax, m in zip(axes, models, strict=True):
         top = sub[sub["model"] == m].groupby("feature")["importance"].mean().nlargest(k)[::-1]
@@ -228,7 +234,8 @@ def top_attribution_figure(attr: pd.DataFrame, dataset: str, method: str, k: int
         ax.grid(axis="x", alpha=0.3)
         ax.grid(axis="y", visible=False)
     fig.suptitle(
-        f"{DATASET_LABEL.get(dataset, dataset)}, random split: top {k} features by {method} "
+        f"{DATASET_LABEL.get(dataset, dataset)}, {setup} split (binary): top {k} features "
+        f"by {method} "
         f"(orange = shortcut candidate)",
         fontsize=10,
     )
@@ -242,10 +249,13 @@ def probe_figure(attr: pd.DataFrame, dataset: str, k: int = 10):
         sub = sub[sub["dataset"] == dataset]
     if "label_mode" in sub and (sub["label_mode"] == "binary").any():
         sub = sub[sub["label_mode"] == "binary"]
-    setups = [s for s in SETUPS if s in set(sub.get("setup", pd.Series(["random"])))]
+    # shortcut_removal drops 4 columns from the random split, so its probes repeat random's
+    setups = [s for s in ("random", "temporal") if s in set(sub.get("setup", pd.Series([])))]
     if sub.empty or not setups:
         return None
-    fig, axes = plt.subplots(1, len(setups), figsize=(3.4 * len(setups), 0.3 * k + 1.5))
+    fig, axes = plt.subplots(
+        1, len(setups), figsize=(5.2 * len(setups), 0.3 * k + 1.6), layout="constrained"
+    )
     axes = np.atleast_1d(axes)
     for ax, setup in zip(axes, setups, strict=True):
         part = sub[sub["setup"] == setup] if "setup" in sub else sub
@@ -304,10 +314,14 @@ def main(
         for method in sorted(attr["method"].unique()):
             if method == "single_feature_probe":
                 fig = probe_figure(attr, dataset)
-            else:
-                fig = top_attribution_figure(attr, dataset, method)
-            if fig is not None:
-                written += _save(fig, out_dir, f"top_{method}_{dataset}")
+                if fig is not None:
+                    written += _save(fig, out_dir, f"top_{method}_{dataset}")
+                continue
+            for setup in ("random", "temporal"):
+                fig = top_attribution_figure(attr, dataset, method, setup=setup)
+                if fig is not None:
+                    suffix = "" if setup == "random" else f"_{setup}"
+                    written += _save(fig, out_dir, f"top_{method}_{dataset}{suffix}")
 
     for p in written:
         typer.echo(p.relative_to(out_dir.parent) if out_dir.parent in p.parents else p)
