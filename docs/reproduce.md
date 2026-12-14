@@ -70,15 +70,19 @@ Each run appends one row to `results/results.csv` and writes `results/runs/<run_
 (config, metrics, the fitted preprocessor and, for the deep models, the model). Use
 `--output-dir results/local` to keep your rows apart from the committed ones.
 
+The repository history was rewritten on 2026-12-14 to drop one internal file that
+played no part in any run; the `git_sha` columns were remapped to the rewritten commits
+in the same change, so every SHA below and in the results files exists on `main`.
+
 The committed training rows came from these commits (all with `git_dirty = False`):
 
 | Model | Commit | Device |
 |---|---|---|
-| dummy baselines | `03e3b85` | CPU |
-| XGBoost | `585581b` | CPU |
-| MLP | `b6ebabb` | CPU |
-| 1D-CNN, FT-Transformer | `0c12f72` | NVIDIA L4 |
-| Autoencoder | `881563a` | NVIDIA A10G |
+| dummy baselines | `d2520f2` | CPU |
+| XGBoost | `f200d0e` | CPU |
+| MLP | `2daa240` | CPU |
+| 1D-CNN, FT-Transformer | `62d452c` | NVIDIA L4 |
+| Autoencoder | `7a21b17` | NVIDIA A10G |
 
 **Measured GPU cost** (fit time logged in `results.csv`, `gpu_hours`):
 
@@ -134,7 +138,7 @@ uv run python scripts/run_attribution.py --method shap --max-rows 500 \
   $(for m in mlp cnn1d ft_transformer autoencoder; do ls -d results/runs/${m}_cicids2017_*_s0_*; done)
 ```
 
-The committed attribution rows came from `def67e6` and `c945af2` (counterfactual) and `6322b85`
+The committed attribution rows came from `052eaf4` and `3014bea` (counterfactual) and `1f51855`
 (probes, permutation, SHAP). Rows carry `run_id`, `git_sha` and `git_dirty`, so each attribution number points back
 to both the attribution code and the training run.
 
