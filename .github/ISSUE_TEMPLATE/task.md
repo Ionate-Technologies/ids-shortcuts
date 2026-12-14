@@ -22,4 +22,4 @@ assignees: []
 
 ## Owner / phase
 
-<!-- Add labels: owner:*, phase-*, and one of model / data / attribution / harness. Linear ticket: ION-? -->
+<!-- Add labels: owner:*, phase-*, and one of model / data / attribution / harness. -->

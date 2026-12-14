@@ -24,23 +24,23 @@ uv run python scripts/make_results_table.py --results results/local/results.csv 
 
 ## How we work
 
-- **Fork-based PRs.** Chirag has read access: fork `Ionate-Technologies/ids-shortcuts`,
-  push branches to your fork, and open PRs against `main`. Only Devaansh merges.
+- **Fork-based PRs.** Fork `Ionate-Technologies/ids-shortcuts`, push branches to your
+  fork, and open PRs against `main`. A maintainer reviews and merges.
   Keep your fork in sync with `git remote add upstream https://github.com/Ionate-Technologies/ids-shortcuts.git`,
   then `git fetch upstream && git rebase upstream/main`.
 - **Branch naming:** `<name>/<short-topic>`, e.g. `chirag/xgb-baseline`, `devaansh/cic-cleaning`.
-- **One PR per issue.** Put `Closes #N` in the PR description. Every issue has a Linear twin (ION-*); GitHub is where code discussion happens.
-- **The other person reviews.** No self-merges. CI must be green.
-- **CI on fork PRs is triggered by a maintainer.** CI doesn't start by itself on a fork PR.
-  Once Devaansh has looked at the diff, he comments **`/ok-to-test`** (alias `/retest`) on the
-  PR. That runs the full CI (lint, tests, model contract with xgb + torch) on exactly the
-  commit he saw, and posts an `ok-to-test` status plus a ✅/❌ comment. **Every new push
-  needs a new `/ok-to-test`**: if the PR moved after the comment, the run refuses to test it.
-  Run `uv run pytest` locally before asking. How it works: `.github/workflows/ok-to-test.yml`.
+- **One PR per issue.** Put `Closes #N` in the PR description.
+- **Review.** Every PR is reviewed by a maintainer. CI must be green.
+- **CI on fork PRs.** CI runs on every PR. For first-time contributors GitHub waits for a
+  maintainer to approve the run. A maintainer can also re-run the full CI on a PR's
+  current commit by commenting **`/ok-to-test`** (alias `/retest`); see
+  `.github/workflows/ok-to-test.yml`. Run `uv run pytest` locally before asking for review.
 - **Protected files.** No PR may change `src/ids_shortcuts/preprocess.py`,
   `src/ids_shortcuts/eval/splits.py` or `src/ids_shortcuts/data/dedup.py` without the
-  other maintainer's explicit OK in the PR thread. They define what "leakage-free" means.
-- **Tick the PRD.** When your PR completes a requirement in `docs/PRD.md`, tick its checkbox in the same PR.
+  a maintainer's explicit OK in the PR thread. They define what "leakage-free" means.
+- **Results.** Rows in `results/results.csv` and `results/attribution/` must come from a
+  clean commit (`git_dirty = False`) that stays in `main`'s history; put them in their own
+  PR. Never commit data (`data_cache/`, `*.parquet`, captures).
 - Commit messages: `feat(models): ...`, `fix(eval): ...`, `docs: ...`, `test: ...`, `chore: ...`.
 
 ## Adding a model

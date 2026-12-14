@@ -30,9 +30,15 @@ def build_table(df: pd.DataFrame, metric: str) -> pd.DataFrame:
     )
     keys = ["dataset", "label_mode", "model"]
     agg = df.groupby([*keys, "setup"])[metric].agg(["mean", "std", "count"]).reset_index()
-    mean = agg.pivot_table(index=keys, columns="setup", values="mean")
-    std = agg.pivot_table(index=keys, columns="setup", values="std")
-    n = agg.pivot_table(index=keys, columns="setup", values="count")
+    # dropna=False keeps columns that are all-NaN (std with a single seed); then keep only
+    # the (dataset, label_mode, model) rows that have any results.
+    piv = {
+        v: agg.pivot_table(index=keys, columns="setup", values=v, dropna=False)
+        for v in ("mean", "std", "count")
+    }
+    mean = piv["mean"].dropna(how="all")
+    std = piv["std"].reindex(index=mean.index, columns=mean.columns)
+    n = piv["count"].reindex(index=mean.index, columns=mean.columns)
     setups = [s for s in SETUP_ORDER if s in mean.columns]
 
     out = pd.DataFrame(index=mean.index)

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite it as below. Please also cite the CIC-IDS2017 papers listed in docs/data.md."
+title: "ids-shortcuts: do intrusion-detection models learn attacks, or dataset shortcuts?"
+type: software
+authors:
+  - family-names: Pathak
+    given-names: Devaansh
+    affiliation: Ionate Technologies
+  - family-names: Kalra
+    given-names: Chirag
+    affiliation: Ionate Technologies
+repository-code: "https://github.com/Ionate-Technologies/ids-shortcuts"
+license: Apache-2.0
+version: 1.0.0
+date-released: "2026-12-19"
+keywords:
+  - intrusion detection
+  - shortcut learning
+  - CIC-IDS2017
+  - data leakage
+  - machine learning evaluation
