@@ -80,9 +80,24 @@ The committed training rows came from these commits (all with `git_dirty = False
 | 1D-CNN, FT-Transformer | `0c12f72` | NVIDIA L4 |
 | Autoencoder | `881563a` | NVIDIA A10G |
 
-[`scripts/kaggle/README.md`](../scripts/kaggle/README.md) shows how to run the GPU configs
-in a free Kaggle notebook. We used AWS `g6.2xlarge`/`g5.2xlarge` instances instead;
-the commands are the same.
+**Measured GPU cost** (fit time logged in `results.csv`, `gpu_hours`):
+
+| Model family | Runs | GPU-hours | Mean fit per run | GPU |
+|---|---|---|---|---|
+| FT-Transformer | 15 | 3.46 | 14 min | NVIDIA L4 |
+| 1D-CNN | 15 | 0.17 | 0.7 min | NVIDIA L4 |
+| Autoencoder | 9 | 0.13 | 0.8 min | NVIDIA A10G |
+
+At the us-east-2 spot prices we saw in December 2026 (about $0.50/h for a `g6.2xlarge`
+with an L4, about $0.65/h for a `g5.2xlarge` with an A10G), that is roughly $2 of GPU
+time. Add about 10 minutes per machine for setup and the data build. The deep-model
+attribution runs (permutation and SHAP, step 5) took about 55 minutes on one A10G.
+
+**Generic cloud recipe.** Any Linux machine with an NVIDIA GPU and CUDA 12 drivers:
+clone the repo, `uv sync --frozen --extra dev --extra torch`, reinstall CUDA torch as in
+step 1, build the data (step 2), then run the GPU commands above with `.venv/bin/python`.
+Copy `results/` off the machine before you shut it down. A free alternative is a Kaggle
+notebook: [`scripts/kaggle/README.md`](../scripts/kaggle/README.md).
 
 ## 4. Gap tables
 
