@@ -73,10 +73,12 @@ def test_append_row_header_mismatch(tmp_path):
         append_row(p, {"run_id": "x"})
 
 
-def test_results_table_script(tmp_path):
+@pytest.mark.parametrize("seeds", [(0, 1), (0,)], ids=["two_seeds", "one_seed"])
+def test_results_table_script(tmp_path, seeds):
+    # one_seed: every std is NaN; the table must still build (README quickstart case)
     rows = []
     for setup, score in (("random", 0.9), ("temporal", 0.5), ("shortcut_removal", 0.7)):
-        for seed in (0, 1):
+        for seed in seeds:
             rows.append(
                 {
                     "run_id": f"m_{setup}_{seed}",
