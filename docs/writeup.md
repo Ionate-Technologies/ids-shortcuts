@@ -209,6 +209,10 @@ drop isn't because the test attacks are unlearnable from Mon–Wed features.
 - **`shortcut_removal` keeps the random split's rows.** Removing four features
   re-creates 34,315 cross-split duplicates. We kept the rows identical to `random` so
   the two are paired, which makes its gap a lower bound ([docs/data.md](data.md)).
+- **The Thu–Fri test set is one particular attack mix.** About 78% of its attack flows
+  are PortScan and DDoS, plus infiltration, botnet and web attacks; none of these types
+  occur on Mon–Wed. The temporal gap measures transfer to *these* attacks, and a
+  different week or capture could give a smaller or larger gap.
 - **Temporal is binary only.** Several attack classes exist only on Thu–Fri, so a
   multiclass temporal score would compare different class sets.
 - **Shortcut candidates are chosen a priori** (ports and initial window sizes from the
