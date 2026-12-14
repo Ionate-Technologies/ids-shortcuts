@@ -178,7 +178,7 @@ Real data (Devaansh):
 - [ ] Make the repository public
 
 ## 6. Acceptance criteria for the whole study
-- [ ] Every number in the write-up traces to a `results.csv` row (git SHA + config hash)
+- [x] Every number in the write-up traces to a `results.csv` row (git SHA + config hash) or a `results/attribution/` row (git SHA + run_id)
 - [x] All models ran with the same HPO budget (0 trials: defaults for every model) and 3 seeds
 - [x] Leakage tests pass on the real data (no cross-split duplicates, no identifiers, train-only scaling) · `tests/test_real_data.py` (skipped in CI, which has no data)
 - [x] Attribution methods validated on the synthetic planted shortcut before being applied to CIC-IDS2017
