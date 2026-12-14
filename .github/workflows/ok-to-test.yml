@@ -1,7 +1,7 @@
 # Prow-style "/ok-to-test": a maintainer comments on a PR, CI runs on the PR's code.
 #
-# Why: fork PRs on this private repo don't get CI automatically, and we only want
-# to run fork code after a maintainer has looked at it.
+# Why: lets a maintainer re-run the full CI on a fork PR's exact commit after
+# looking at it (GitHub holds first-time contributors' runs for approval anyway).
 #
 # Security model (issue_comment runs in OUR repo with OUR token):
 #   gate   - only commenters with write/maintain/admin on this repo pass. Pins the PR

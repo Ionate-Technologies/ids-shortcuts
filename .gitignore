@@ -21,6 +21,7 @@ dist/
 results/runs/
 results/local/
 results/tables/*.tmp
+logs/
 
 # Editors / OS
 .vscode/
