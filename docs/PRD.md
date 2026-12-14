@@ -7,8 +7,8 @@
 |---|---|
 | **Owners** | Devaansh Pathak ([@DevaanshPathak](https://github.com/DevaanshPathak)), Chirag Kalra ([@ChiragKalra14](https://github.com/ChiragKalra14)) |
 | **Org** | Ionate Technologies |
-| **Status** | Phase 1 (Foundations): harness done on synthetic data; real data pipeline in progress |
-| **Tracking** | [GitHub issues](https://github.com/Ionate-Technologies/ids-shortcuts/issues) · [Milestones](https://github.com/Ionate-Technologies/ids-shortcuts/milestones) · [Linear: IDS Shortcuts Project](https://linear.app/ionatetechnologies/project/ids-shortcuts-project-03051b37039a) |
+| **Status** | Done: phases 1–4 and 6 complete; phase 5 (cross-dataset stretch) dropped. Results: [docs/writeup.md](writeup.md) |
+| **Tracking** | [GitHub issues](https://github.com/Ionate-Technologies/ids-shortcuts/issues) · [Milestones](https://github.com/Ionate-Technologies/ids-shortcuts/milestones) |
 | **Timeline** | **2026-12-01 → 2026-12-19** (see [§5.0](#50-timeline)) |
 
 **How to use this document:** each requirement below is a checkbox. Tick it (in a PR)
@@ -159,27 +159,29 @@ Real data (Devaansh):
 - [ ] Deep-model runs on Kaggle 2×T4 with GPU-hours logged (`scripts/kaggle/README.md`)
 
 ### Phase 4: Attribution & analysis ([milestone](https://github.com/Ionate-Technologies/ids-shortcuts/milestone/4))
-- [ ] **Permutation importance + SHAP**: must recover the planted shortcut on synthetic data. [#4](https://github.com/Ionate-Technologies/ids-shortcuts/issues/4) · `eval/attribution/` (Chirag)
-- [ ] **Single-feature probes**: depth-limited tree per feature, per-feature macro-F1. [#5](https://github.com/Ionate-Technologies/ids-shortcuts/issues/5) · `eval/attribution/probes.py` (Chirag)
+- [x] **Permutation importance + SHAP**: must recover the planted shortcut on synthetic data. [#4](https://github.com/Ionate-Technologies/ids-shortcuts/issues/4) · `eval/attribution/permutation.py`, `shap_attr.py` (Devaansh)
+- [x] **Single-feature probes**: depth-limited tree per feature, per-feature macro-F1. [#5](https://github.com/Ionate-Technologies/ids-shortcuts/issues/5) · `eval/attribution/probes.py` (Devaansh)
 - [x] **Counterfactual shortcut tests**: flip rate when only shortcut features change. [#6](https://github.com/Ionate-Technologies/ids-shortcuts/issues/6) · `eval/attribution/counterfactual.py` (Devaansh)
-- [ ] Figures in `results/figures/` for the gap table and top attributions per model (gap + counterfactual figures done, #32; top attributions render once #4/#5 land)
+- [x] Figures in `results/figures/` for the gap table and top attributions per model (#32)
 
 ### Phase 5: Cross-dataset (stretch) ([milestone](https://github.com/Ionate-Technologies/ids-shortcuts/milestone/5))
+**Dropped** (2026-12-14) to finish on time; listed as a limitation in the write-up. The
+`cross_dataset` split remains a stub.
 - [ ] UNSW-NB15 loader (`data/unswnb15.py`)
 - [ ] Shared CIC-IDS2017 ↔ UNSW-NB15 feature mapping (`docs/data.md#cross-dataset-feature-mapping`)
 - [ ] `cross_dataset` split implemented and added to `gen_configs.py`
 
 ### Phase 6: Ship ([milestone](https://github.com/Ionate-Technologies/ids-shortcuts/milestone/6))
-- [ ] Final README (written once results exist)
-- [ ] Write-up + figures (CC-BY-4.0)
-- [ ] Reproduction guide: from raw download to every number in the write-up
+- [x] Final README ([#36](https://github.com/Ionate-Technologies/ids-shortcuts/issues/36))
+- [x] Write-up + figures, CC-BY-4.0 ([#37](https://github.com/Ionate-Technologies/ids-shortcuts/issues/37)) · [docs/writeup.md](writeup.md)
+- [x] Reproduction guide: from raw download to every number in the write-up ([#38](https://github.com/Ionate-Technologies/ids-shortcuts/issues/38)) · [docs/reproduce.md](reproduce.md)
 - [ ] Make the repository public
 
 ## 6. Acceptance criteria for the whole study
-- [ ] Every number in the write-up traces to a `results.csv` row (git SHA + config hash)
-- [ ] All models ran with the same HPO budget and 3 seeds
-- [ ] Leakage tests pass on the real data (no cross-split duplicates, no identifiers, train-only scaling)
-- [ ] Attribution methods validated on the synthetic planted shortcut before being applied to CIC-IDS2017
+- [x] Every number in the write-up traces to a `results.csv` row (git SHA + config hash) or a `results/attribution/` row (git SHA + run_id)
+- [x] All models ran with the same HPO budget (0 trials: defaults for every model) and 3 seeds
+- [x] Leakage tests pass on the real data (no cross-split duplicates, no identifiers, train-only scaling) · `tests/test_real_data.py` (skipped in CI, which has no data)
+- [x] Attribution methods validated on the synthetic planted shortcut before being applied to CIC-IDS2017
 
 ## 7. Risks and open decisions
 | Item | Owner | Status |
@@ -189,7 +191,7 @@ Real data (Devaansh):
 | Full CIC-IDS2017 (~2.8M flows) may be slow for SHAP / FT-Transformer | Both | Subsample for attribution; document it |
 | Multiclass `temporal` compares different class sets than `random` | Both | Report binary as the headline for temporal; log exclusions |
 | `shortcut_removal` re-creates 34,315 cross-split duplicates on CIC-IDS2017 | Devaansh | **Decided**: keep the rows identical to `random`; the gap is a lower bound (`docs/data.md#dedup-on-cic-ids2017`) |
-| GitHub Free private repo: no branch protection | Devaansh | Chirag has read access + fork PRs; only Devaansh can merge |
+| Contribution model | Devaansh | Fork PRs; a maintainer reviews and merges |
 
 ## 8. Where things live
 | I want to… | Go to |
