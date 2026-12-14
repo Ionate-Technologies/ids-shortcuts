@@ -4,83 +4,110 @@
 
 [![CI](https://github.com/Ionate-Technologies/ids-shortcuts/actions/workflows/ci.yml/badge.svg)](https://github.com/Ionate-Technologies/ids-shortcuts/actions/workflows/ci.yml)
 
-Models trained on CIC-IDS2017 routinely report near-perfect scores. This repo tests
-how much of that comes from **shortcuts**: capture artefacts (ports, TCP window/TTL-like
-fields, IPs, timestamps) and random splits that leak near-duplicate flows. Every
-model gets the same leakage-safe data, the same HPO budget and 3 seeds. We measure the
-**drop from the `random` split score to honest splits**, then use attribution to show
-which features explain it.
+Models trained on CIC-IDS2017 routinely report near-perfect scores. This repository
+tests how much of that survives an honest evaluation.
+- **Models:** XGBoost, MLP, 1D-CNN, FT-Transformer and a benign-only autoencoder.
+- **Data:** the corrected CIC-IDS2017 release.
+- **Pipeline:** the same leakage-safe pipeline for every model, with 3 seeds and three splits.
 
-> 🚧 **Work in progress.** This README is the working "start here" page. The final
-> README (with results and figures) will be written in Phase 6.
+Attribution methods (permutation importance, SHAP, single-feature probes, counterfactual
+feature swaps) then show which features carry the score. Each method is first checked
+against a synthetic dataset with a planted shortcut.
 
-## Start here
+**Read the write-up: [docs/writeup.md](docs/writeup.md).**
 
-| If you want to… | Read |
-|---|---|
-| Understand the goals, design and what's left (checkbox tracker) | **[docs/PRD.md](docs/PRD.md)** |
-| Set up, branch, open a PR, add a model | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| See the study design on one page | [docs/brief.md](docs/brief.md) |
-| Know the data quirks and the synthetic planted shortcut | [docs/data.md](docs/data.md) |
-| Pick up work | [Issues](https://github.com/Ionate-Technologies/ids-shortcuts/issues) · [Milestones](https://github.com/Ionate-Technologies/ids-shortcuts/milestones) · [Linear](https://linear.app/ionatetechnologies/project/ids-shortcuts-project-03051b37039a) |
+## Results in one table
+
+Binary macro-F1, mean ± std over 3 seeds
+([full table](results/tables/gap_macro_f1.md)):
+
+| Model | `random` | `temporal` (train Mon–Wed, test Thu–Fri) | `shortcut_removal` |
+|---|---|---|---|
+| XGBoost | 1.000 ± 0.000 | 0.481 ± 0.069 | 1.000 ± 0.000 |
+| MLP | 1.000 ± 0.000 | 0.648 ± 0.001 | 1.000 ± 0.000 |
+| 1D-CNN | 1.000 ± 0.000 | 0.596 ± 0.016 | 1.000 ± 0.000 |
+| FT-Transformer | 1.000 ± 0.000 | 0.642 ± 0.004 | 1.000 ± 0.000 |
+| Autoencoder (benign-only) | 0.894 ± 0.006 | 0.956 ± 0.002 | 0.869 ± 0.014 |
+| Dummy (stratified) | 0.500 ± 0.001 | 0.472 ± 0.000 | 0.500 ± 0.001 |
+
+![Random vs honest splits, binary macro-F1](results/figures/gap_macro_f1_cicids2017_binary.png)
+
+- **The random split hides a 0.35–0.52 macro-F1 drop.** Every supervised model is
+  perfect on it. On later days, XGBoost falls to the level of a stratified dummy.
+- **Removing suspected artefact features doesn't change the random-split score.**
+  The split, not the feature set, is what makes the number optimistic.
+- **On Thu–Fri, XGBoost is a shortcut detector.** Swapping only four features
+  (ports and initial TCP window sizes) to benign values turns 88% of the attacks it
+  catches into "benign". Almost all of that comes from `Init_Win_bytes_backward`.
+- **The benign-only autoencoder is the one model that does better on the honest split.**
+- **Attribution:** on the random split no single feature is needed: ten features each
+  reach 0.91–0.93 macro-F1 on their own. On Thu–Fri, a depth-3 tree on `RST Flag Count`
+  alone (0.90) beats every trained model.
+
+## Reproduce
+
+```bash
+uv sync --extra dev --extra xgb --extra torch --extra attr --extra figures
+uv run pytest                                          # synthetic data, CPU
+uv run python scripts/build_cicids2017.py --download   # fetches the corrected release, sha256-checked
+```
+
+Then follow **[docs/reproduce.md](docs/reproduce.md)**, which goes from the raw
+download to every number and figure. Every row of
+[`results/results.csv`](results/results.csv) records the commit, config hash and device
+that produced it.
+
+To try the harness without the real data (under a minute on CPU):
+
+```bash
+uv run python run.py -c "configs/generated/synthetic/xgb_*_seed0.yaml" --output-dir results/local
+uv run python scripts/make_results_table.py --results results/local/results.csv --out-dir results/local/tables
+```
 
 ## Setups
 
 | Setup | Train | Test | What it tests |
 |---|---|---|---|
-| `random` | 80% shuffled flows | 20% | The usual (optimistic) number |
-| `temporal` | Mon–Wed | Thu–Fri | Later days, unseen attack types |
-| `shortcut_removal` | same rows as `random` | same rows as `random` | Without suspected artefact features |
-| `cross_dataset` | CIC-IDS2017 | UNSW-NB15 (shared features) | Transfer *(stretch)* |
+| `random` | 80% of flows, stratified | 20% | the usual (optimistic) number |
+| `temporal` | Mon–Wed | Thu–Fri | later traffic, including attack types not seen in training (binary) |
+| `shortcut_removal` | same rows as `random` | same rows as `random` | without `Source Port`, `Destination Port`, `Init_Win_bytes_forward/backward` |
 
-## Quickstart (synthetic data, CPU, ~2 min)
+**Leakage controls, enforced by the harness and its tests:**
+- identifiers are dropped;
+- exact duplicates are removed before splitting;
+- validation data comes from train;
+- scalers are fit on train only;
+- nothing is fit on test data.
 
-```bash
-uv sync --extra dev
-uv run pytest
-uv run python run.py -c "configs/generated/synthetic/dummy_majority_*_seed0.yaml" --output-dir results/local
-uv run python scripts/make_results_table.py --results results/local/results.csv --out-dir results/local/tables
-```
-
-The synthetic dataset mimics CIC-IDS2017's shape and has a **planted shortcut**
-(`Init_Win_bytes_forward`, plus `Destination Port` for DoS), so models and attribution
-can be checked against a known answer before the real data pipeline lands.
+**Metrics:** macro-F1, PR-AUC, FPR at 95% recall and ECE. Accuracy is logged but never headlined.
 
 ## Repository map
 
 ```
 src/ids_shortcuts/
-  data/         schema, synthetic generator, dedup, load_split -> SplitBundle, dataset loaders
-  eval/         splits (4 setups), metrics (absent-class aware), attribution/ (phase 4)
-  models/       BaseModel, registry, dummy baselines, model stubs (xgb, mlp, cnn1d, ft_transformer, autoencoder)
-  config.py     RunConfig (pydantic, strict)      preprocess.py  train-only scaling
-  runner.py     one run end to end                results.py     results.csv logging
+  data/         CIC-IDS2017 build, synthetic dataset (planted shortcut), dedup, load_split
+  eval/         splits, metrics, attribution/ (permutation, SHAP, probes, counterfactual)
+  models/       BaseModel + xgb, mlp, cnn1d, ft_transformer, autoencoder, dummy baselines
+  runner.py     one run end to end -> results/results.csv + results/runs/<run_id>/
 configs/        _base.yaml + generated/<dataset>/<model>_<setup>_<label_mode>_seed<k>.yaml
-scripts/        gen_configs.py, make_results_table.py, kaggle/
-results/        results.csv (committed), runs/ (gitignored), figures/
-tests/          leakage, metrics, config, end-to-end, model conformance
-docs/           PRD, brief, data notes, related work
+scripts/        build_cicids2017, gen_configs, make_results_table, run_attribution,
+                run_counterfactual, make_figures
+results/        results.csv, tables/, attribution/, figures/
+docs/           writeup, reproduce, data notes, related work, design (PRD, brief)
 ```
 
-## Status
+Contributing and adding a model: [CONTRIBUTING.md](CONTRIBUTING.md). Design and
+decisions log: [docs/PRD.md](docs/PRD.md).
 
-| Phase | Scope | Status |
-|---|---|---|
-| 1 Foundations | Harness on synthetic data · CIC-IDS2017 pipeline | 🟡 harness ✅, real data ⏳ |
-| 2 Baselines | XGBoost, MLP, HPO | ⏳ |
-| 3 Deep models | 1D-CNN, FT-Transformer, autoencoder | ⏳ |
-| 4 Attribution | Permutation/SHAP, probes, counterfactuals | ⏳ |
-| 5 Cross-dataset | UNSW-NB15 *(stretch)* | ⏳ |
-| 6 Ship | Write-up, final README, public release | ⏳ |
-
-## Licences
+## Licences and citation
 
 - **Code:** [Apache-2.0](LICENSE).
 - **Write-up, docs and figures** (`docs/`, `results/figures/`): [CC-BY-4.0](LICENSE-docs).
-- **Datasets are not redistributed here.** CIC-IDS2017 (corrected release, Liu et al. 2022,
-  derived from Sharafaldin et al. 2018) and UNSW-NB15 (academic use) are subject to their own
-  terms. `scripts/build_cicids2017.py --download` fetches from the original host. See
-  [docs/data.md](docs/data.md#licence--citation) for the terms and required citations.
+- **Datasets are not redistributed here.** CIC-IDS2017 (corrected release: Liu et al.
+  2022 and Engelen et al. 2021, derived from Sharafaldin et al. 2018) is subject to its
+  own terms. The build script downloads it from the original host. See
+  [docs/data.md](docs/data.md#licence--citation) for the terms and the citations you owe.
+- To cite this work, use [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository").
 
 ## Authors
 

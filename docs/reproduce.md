@@ -135,14 +135,15 @@ single-feature probes. SVG output is byte-for-byte deterministic.
 
 ## Known differences
 
-- **MLP refits on CPU are not bit-reproducible.** PyTorch CPU kernels are
-  nondeterministic across thread counts, so refitting an MLP from its config can land
-  far from the logged score (seed 0 multiclass: 0.947 vs 0.847 logged). The
-  `results.csv` rows are the logged runs; attribution on MLPs uses a refit, and its
-  rows report both scores (`macro_f1_check`, `macro_f1_logged`).
+- **MLP refits are not bit-reproducible.** The MLPs were not saved, and refitting one
+  from its config and seed does not give the logged model back. On CPU the difference
+  can be large (seed 0 multiclass: 0.947 vs 0.847 logged); the GPU refits used for
+  attribution landed within 0.018. The `results.csv` rows are the logged runs; the
+  attribution rows report both scores (`macro_f1_check`, `macro_f1_logged`).
 - **GPU runs use bf16 autocast.** Expect differences in the third decimal across GPU
-  models; the saved models in `results/runs/` (not committed; they are rebuilt by step 3)
-  reproduce their logged scores exactly when reloaded.
+  models. The saved 1D-CNN, FT-Transformer and autoencoder models in `results/runs/`
+  (not committed; step 3 rebuilds them) reproduce their logged scores to within 1e-5
+  when reloaded.
 - **HPO.** The committed runs use each model's default hyper-parameters
   (`hpo.n_trials: 0` in `configs/_base.yaml`), the same budget (none) for every model.
   The Optuna wrapper (`hpo.py`) is there to raise it.
